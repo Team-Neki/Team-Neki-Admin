@@ -11,7 +11,7 @@ export function useAdminUser(): AdminUser | null {
 }
 
 function AuthenticatedSession({ user, children }: { user: AdminUser; children: ReactNode }) {
-  const blocked = useAdminSession(user.expiresAt);
+  const blocked = useAdminSession();
   return blocked ? <main role="status">로그인이 필요합니다.</main> : <AdminSession.Provider value={user}>{children}</AdminSession.Provider>;
 }
 
