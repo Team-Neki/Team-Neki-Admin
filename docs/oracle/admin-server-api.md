@@ -9,7 +9,7 @@
 | O-0-1 | auto | 타입 검사 0 에러 | `npm run typecheck` 종료코드 0 |
 | O-0-2 | auto | lint 0 에러 | `npm run lint` 종료코드 0 |
 | O-0-3 | auto | 빌드와 테스트 전부 통과, 수 ≥ baseline(47) | `npm test` 종료코드 0, `ℹ fail 0` |
-| O-0-4 | auto | 바이너리 오인 파일 없음 | `git diff --stat main...HEAD \| grep -c " Bin "` = 0 |
+| O-0-4 | auto | 바이너리 오인 파일 없음 | `git diff --stat --diff-filter=AM main...HEAD \| grep -c " Bin "` = 0 (지운 목 포즈 시드 이미지는 제외) |
 | O-0-5 | auto | 코드 산출물에 이모지 없음 | `git diff main...HEAD \| grep -P "^\+.*[\x{1F300}-\x{1FAFF}\x{2600}-\x{27BF}]"` 출력 없음 |
 
 ## O-S. 공용 기반 (PM-15)
