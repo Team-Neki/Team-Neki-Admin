@@ -82,6 +82,7 @@ export function ManualBoothScreen() {
               loading={brandsLoading}
               showSearch={{ optionFilterProp: "label" }}
               aria-label="브랜드 필터"
+              style={{ maxWidth: 260 }}
               onChange={(value) => { setBrandId(value === "all" ? undefined : Number(value)); setPage(1); }}
               options={[{ label: "모든 브랜드", value: "all" }, ...brands.map((brand) => ({ label: brand.name, value: brand.id }))]}
             />
