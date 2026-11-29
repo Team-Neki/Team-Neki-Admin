@@ -13,7 +13,6 @@ import {
   Empty,
   Flex,
   Form,
-  Image,
   Input,
   Layout,
   Menu,
@@ -25,7 +24,6 @@ import {
   Space,
   Spin,
   Statistic,
-  Switch,
   Table,
   Tabs,
   Tag,
@@ -36,8 +34,6 @@ import {
 } from "antd";
 import koKR from "antd/locale/ko_KR";
 import PlusOutlined from "@ant-design/icons/PlusOutlined";
-import ReloadOutlined from "@ant-design/icons/ReloadOutlined";
-import CodeOutlined from "@ant-design/icons/CodeOutlined";
 import ArrowLeftOutlined from "@ant-design/icons/ArrowLeftOutlined";
 import dayjs, { type Dayjs } from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -45,15 +41,15 @@ import { adminAdapter } from "./admin-adapter";
 import { AnalyticsScreen, useAnalyticsMetrics } from "./features/analytics";
 import { ChangelogScreen } from "./features/changelog";
 import { BrandNewsScreen } from "./features/brand-news";
+import { BrandScreen } from "./features/brands";
+import { ManualBoothScreen } from "./features/manual-booths";
+import { PoseScreen } from "./features/poses";
 import { AdminProfile, AdminSessionBoundary, LogoutButton } from "./features/auth";
 import type { AdminUser } from "./types";
 import { InstagramMetricsScreen } from "./features/instagram";
 import { AdminPageHeader } from "./shared/ui/AdminPageHeader";
 import type {
-  AddressSuggestion,
   AdminSnapshot,
-  BrandDraft,
-  BrandRecord,
   DashboardGranularity,
   DashboardMetricKey,
   DashboardMetricValue,
@@ -66,9 +62,6 @@ import type {
   NotificationDraft,
   NotificationRecipient,
   NotificationRecord,
-  PoseRecord,
-  StoreDraft,
-  StoreRecord,
   QrParsingRule,
 } from "./types";
 import { mockQrParsingRules } from "./mock-analytics-events";
@@ -79,7 +72,7 @@ const { Text, Title, Paragraph } = Typography;
 
 type ViewKey = "dashboard" | "notifications" | "stores" | "brands" | "brand-news" | "dictionary" | "poses" | "analytics" | "instagram" | "qr-parsing" | "changelog";
 
-const EMPTY_SNAPSHOT: AdminSnapshot = { notifications: [], stores: [], brands: [], dictionaries: [], poses: [], analyticsEvents: [] };
+const EMPTY_SNAPSHOT: AdminSnapshot = { notifications: [], dictionaries: [], analyticsEvents: [] };
 
 const VIEW_META: Record<ViewKey, { title: string }> = {
   dashboard: { title: "사용자 지표" },
@@ -150,13 +143,6 @@ const formatSchedule = (value?: string) => {
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat("ko-KR", { dateStyle: "medium", timeStyle: "short" }).format(date);
 };
-
-type BrandQrFilter = "supported" | "unsupported";
-type BrandMapFilter = "visible" | "hidden";
-
-function BrandBooleanMark({ value, yesLabel, noLabel }: { value: boolean; yesLabel: string; noLabel: string }) {
-  return <span className={`brand-boolean-mark ${value ? "is-yes" : "is-no"}`} aria-label={value ? yesLabel : noLabel}>{value ? "O" : "X"}</span>;
-}
 
 function LoadingPanel({ label }: { label: string }) {
   return (
@@ -1040,274 +1026,6 @@ function NotificationScreen(props: NotificationScreenProps) {
   );
 }
 
-const EMPTY_STORE_DRAFT: StoreDraft = { brand: "", name: "", sido: "", sigungu: "", address: "", coordinates: "", phone: "" };
-
-const parseAddressRegion = (address: string) => {
-  const parts = address.trim().split(/\s+/).filter(Boolean);
-  const sido = parts[0] === "서울" ? "서울특별시" : parts[0] ?? "";
-  return { sido, sigungu: parts[1] ?? "" };
-};
-
-function StoreEditor({
-  brands,
-  initial,
-  onCancel,
-  onSaved,
-}: {
-  brands: BrandRecord[];
-  initial?: StoreRecord;
-  onCancel: (dirty: boolean) => void;
-  onSaved: (record: StoreRecord) => void;
-}) {
-  const { message } = App.useApp();
-  const [draft, setDraft] = useState<StoreDraft>(initial ? {
-    brand: initial.brand, name: initial.name, sido: initial.sido, sigungu: initial.sigungu, address: initial.address, coordinates: initial.coordinates, phone: initial.phone,
-  } : EMPTY_STORE_DRAFT);
-  const [confirmOpen, setConfirmOpen] = useState(false);
-  const [saving, setSaving] = useState(false);
-  const [addressQuery, setAddressQuery] = useState("");
-  const [addressOptions, setAddressOptions] = useState<AddressSuggestion[]>(initial ? [{ id: `selected-${initial.id}`, address: initial.address, coordinates: initial.coordinates }] : []);
-  const [addressSearching, setAddressSearching] = useState(false);
-  const [similar, setSimilar] = useState<StoreRecord[]>([]);
-  const original = initial ? JSON.stringify({ brand: initial.brand, name: initial.name, sido: initial.sido, sigungu: initial.sigungu, address: initial.address, coordinates: initial.coordinates, phone: initial.phone }) : JSON.stringify(EMPTY_STORE_DRAFT);
-  const dirty = JSON.stringify(draft) !== original;
-
-  useEffect(() => {
-    let active = true;
-    const timer = window.setTimeout(async () => {
-      try {
-        const result = await adminAdapter.findSimilarStores(draft, initial?.id);
-        if (active) setSimilar(result);
-      } catch {
-        if (active) setSimilar([]);
-      }
-    }, 220);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [draft, initial?.id]);
-
-  useEffect(() => {
-    let active = true;
-    const timer = window.setTimeout(async () => {
-      if (active) setAddressSearching(true);
-      try {
-        const result = await adminAdapter.searchAddresses(addressQuery);
-        if (active) setAddressOptions(result);
-      } catch {
-        if (active) setAddressOptions([]);
-      } finally {
-        if (active) setAddressSearching(false);
-      }
-    }, 220);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [addressQuery]);
-
-  const chooseAddress = (value: string) => {
-    const address = addressOptions.find((item) => item.address === value);
-    if (address) setDraft({ ...draft, ...parseAddressRegion(address.address), address: address.address, coordinates: address.coordinates });
-  };
-
-  const review = () => {
-    if (!draft.brand || !draft.name.trim() || !draft.address || !draft.coordinates) {
-      message.warning("브랜드, 부스명과 주소를 모두 입력해 주세요.");
-      return;
-    }
-    setConfirmOpen(true);
-  };
-
-  const save = async () => {
-    setSaving(true);
-    try {
-      const record = await adminAdapter.saveStore(draft, initial?.id);
-      onSaved(record);
-      setConfirmOpen(false);
-      message.success(initial ? "부스 정보를 수정했습니다." : "신규 부스를 등록했습니다.");
-    } catch {
-      message.error(`부스 ${initial ? "수정" : "등록"}에 실패했습니다. 입력 내용은 그대로 유지됩니다.`);
-    } finally {
-      setSaving(false);
-    }
-  };
-
-  return (
-    <>
-      <div className="editor-heading">
-        <Button onClick={() => onCancel(dirty)}>목록으로</Button>
-        <div><Text className="eyebrow">부스 관리</Text><Title level={2}>{initial ? "부스 정보 수정" : "신규 부스 등록"}</Title></div>
-      </div>
-      <Card className="content-card editor-card">
-        <Form layout="vertical" requiredMark={false}>
-          <div className="two-column-form">
-            <Form.Item label="브랜드" required>
-              <Select value={draft.brand || undefined} placeholder="기존 브랜드 선택" onChange={(brand) => setDraft({ ...draft, brand })} options={brands.map((brand) => ({ label: brand.name, value: brand.name }))} />
-            </Form.Item>
-            <Form.Item label="부스명" required>
-              <Input value={draft.name} placeholder="예: 포토이즘 강남점" onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-            </Form.Item>
-          </div>
-          {similar.length > 0 && <Alert type="warning" showIcon title="유사한 부스가 있습니다" description={`${similar.slice(0, 2).map((item) => `${item.name} (${item.address})`).join(", ")} · 중복 여부를 확인한 뒤에도 등록을 계속할 수 있습니다.`} />}
-          <Form.Item label="주소 검색" required extra="검색 결과를 선택하면 위치 정보가 함께 입력됩니다.">
-            <Select showSearch={{ filterOption: false, onSearch: setAddressQuery }} placeholder="도로명 또는 지번 주소 검색" value={draft.address || undefined} onChange={chooseAddress} options={addressOptions.map((item) => ({ label: item.address, value: item.address }))} loading={addressSearching} notFoundContent={addressSearching ? <Spin size="small" /> : "검색 결과가 없습니다."} />
-          </Form.Item>
-          <div className="two-column-form">
-            <Form.Item label="위치 정보" required>
-              <Input value={draft.coordinates} readOnly placeholder="주소 선택 후 자동 입력" />
-            </Form.Item>
-            <Form.Item label="연락처">
-              <Input value={draft.phone} placeholder="예: 02-555-0147" onChange={(event) => setDraft({ ...draft, phone: event.target.value })} />
-            </Form.Item>
-          </div>
-          <Alert type="info" showIcon title="운영 상태" description={initial ? `현재 상태는 ‘${initial.status}’입니다. 폐점 전환은 부스 목록의 선택 모드에서 진행합니다.` : "신규 부스는 ‘운영 중’ 상태로 등록됩니다."} />
-          <Flex justify="flex-end" gap={8} className="form-actions">
-            <Button onClick={() => onCancel(dirty)}>취소</Button>
-            <Button type="primary" onClick={review}>{initial ? "변경 내용 저장" : "등록 내용 확인"}</Button>
-          </Flex>
-        </Form>
-      </Card>
-      <Modal open={confirmOpen} title={initial ? "변경 내용을 저장할까요?" : "신규 부스를 등록할까요?"} okText={initial ? "변경 저장" : "부스 등록"} cancelText="취소" confirmLoading={saving} onOk={save} onCancel={() => !saving && setConfirmOpen(false)}>
-        <Descriptions column={1} size="small" bordered>
-          <Descriptions.Item label="브랜드">{draft.brand}</Descriptions.Item>
-          <Descriptions.Item label="부스명">{draft.name}</Descriptions.Item>
-          <Descriptions.Item label="주소">{draft.address}</Descriptions.Item>
-          <Descriptions.Item label="위치 정보">{draft.coordinates}</Descriptions.Item>
-          <Descriptions.Item label="연락처">{draft.phone || "입력하지 않음"}</Descriptions.Item>
-          <Descriptions.Item label="운영 상태">{initial?.status ?? "운영 중"}</Descriptions.Item>
-        </Descriptions>
-      </Modal>
-    </>
-  );
-}
-
-function StoreScreen({ stores, setStores, brands }: { stores: StoreRecord[]; setStores: React.Dispatch<React.SetStateAction<StoreRecord[]>>; brands: BrandRecord[] }) {
-  const { message, modal } = App.useApp();
-  const [query, setQuery] = useState("");
-  const [brand, setBrand] = useState("all");
-  const [status, setStatus] = useState("all");
-  const [sido, setSido] = useState("all");
-  const [sigungu, setSigungu] = useState("all");
-  const [detail, setDetail] = useState<StoreRecord>();
-  const [editor, setEditor] = useState<StoreRecord | "new">();
-  const [closeMode, setCloseMode] = useState(false);
-  const [selectedStoreIds, setSelectedStoreIds] = useState<string[]>([]);
-  const [closeConfirmOpen, setCloseConfirmOpen] = useState(false);
-  const [closing, setClosing] = useState(false);
-  const [highlighted, setHighlighted] = useState<string>();
-  const statusBeforeCloseMode = useRef("all");
-
-  const sidoOptions = useMemo(() => ["all", ...new Set(stores.map((store) => store.sido).filter(Boolean))], [stores]);
-  const sigunguOptions = useMemo(() => ["all", ...new Set(stores.filter((store) => sido === "all" || store.sido === sido).map((store) => store.sigungu).filter(Boolean))], [sido, stores]);
-  const filtered = useMemo(() => stores.filter((store) => store.name.toLocaleLowerCase().includes(query.toLocaleLowerCase()) && (brand === "all" || store.brand === brand) && (status === "all" || store.status === status) && (sido === "all" || store.sido === sido) && (sigungu === "all" || store.sigungu === sigungu)).sort((a, b) => a.name.localeCompare(b.name, "ko")), [stores, query, brand, status, sido, sigungu]);
-  const selectedStores = useMemo(() => {
-    const selected = new Set(selectedStoreIds);
-    return stores.filter((store) => selected.has(store.id) && store.status === "운영 중");
-  }, [selectedStoreIds, stores]);
-  const activeStoreCount = stores.filter((store) => store.status === "운영 중").length;
-  const clearSelection = () => setSelectedStoreIds([]);
-  const resetFilters = () => {
-    setQuery("");
-    setBrand("all");
-    setStatus(closeMode ? "운영 중" : "all");
-    setSido("all");
-    setSigungu("all");
-    clearSelection();
-  };
-  const enterCloseMode = () => {
-    statusBeforeCloseMode.current = status;
-    setCloseMode(true);
-    setStatus("운영 중");
-    clearSelection();
-  };
-  const exitCloseMode = () => {
-    setCloseMode(false);
-    setStatus(statusBeforeCloseMode.current);
-    setCloseConfirmOpen(false);
-    clearSelection();
-  };
-  const closeEditor = (dirty: boolean) => {
-    if (!dirty) { setEditor(undefined); return; }
-    modal.confirm({ title: "저장하지 않고 나갈까요?", content: "변경한 부스 정보는 저장되지 않습니다.", okText: "나가기", cancelText: "계속 수정", onOk: () => setEditor(undefined) });
-  };
-  const saved = (record: StoreRecord) => {
-    setStores((current) => current.some((item) => item.id === record.id) ? current.map((item) => item.id === record.id ? record : item) : [...current, record]);
-    setHighlighted(record.id);
-    setEditor(undefined);
-  };
-  const closeSelectedStores = async () => {
-    if (!selectedStores.length) return;
-    setClosing(true);
-    try {
-      const records = await adminAdapter.closeStores(selectedStores.map((store) => store.id));
-      const updated = new Map(records.map((record) => [record.id, record]));
-      setStores((current) => current.map((item) => updated.get(item.id) ?? item));
-      setHighlighted(records.length === 1 ? records[0].id : undefined);
-      exitCloseMode();
-      message.success(`${records.length}개 부스를 폐점 상태로 변경했습니다.`);
-    } catch {
-      message.error("선택한 부스의 폐점 처리에 실패했습니다. 선택 상태를 유지합니다.");
-    } finally { setClosing(false); }
-  };
-
-  if (editor) return <StoreEditor brands={brands} initial={editor === "new" ? undefined : editor} onCancel={closeEditor} onSaved={saved} />;
-
-  const columns: TableProps<StoreRecord>["columns"] = [
-    { title: "부스", render: (_, store) => closeMode ? <div className="table-primary-link table-primary-static"><strong>{store.name}</strong><span>{store.brand}</span></div> : <button type="button" className="table-primary-link" onClick={() => setDetail(store)}><strong>{store.name}</strong><span>{store.brand}</span></button> },
-    { title: "운영 상태", dataIndex: "status", width: 110, render: (value) => <Tag color={value === "운영 중" ? "green" : "default"}>{value}</Tag> },
-    { title: "주소", dataIndex: "address", ellipsis: true },
-    { title: "최근 수정일", dataIndex: "updatedAt", width: 130 },
-    ...closeMode ? [] : [{ title: "작업", width: 116, render: (_: unknown, store: StoreRecord) => <Space size={2}><Button type="link" size="small" onClick={() => setDetail(store)}>상세</Button><Button type="link" size="small" onClick={() => setEditor(store)}>수정</Button></Space> }],
-  ];
-
-  const closeRowSelection: TableProps<StoreRecord>["rowSelection"] = {
-    selectedRowKeys: selectedStoreIds,
-    columnWidth: 44,
-    onChange: (keys) => setSelectedStoreIds(keys.map(String)),
-    getCheckboxProps: (record) => ({
-      disabled: closing || record.status !== "운영 중",
-      "aria-label": `${record.name} 폐점 대상으로 선택`,
-    }),
-  };
-
-  return (
-    <>
-      <AdminPageHeader title={VIEW_META.stores.title} action={closeMode
-        ? <Button className="close-mode-exit" disabled={closing} onClick={exitCloseMode}>선택 모드 종료</Button>
-        : <Space className="page-heading-actions" wrap><Button danger disabled={activeStoreCount === 0} onClick={enterCloseMode}>폐점하기</Button><Button type="primary" onClick={() => setEditor("new")}>신규 부스 등록</Button></Space>} />
-      {highlighted && <Alert className="success-banner" type="success" showIcon closable={{ onClose: () => setHighlighted(undefined) }} title="변경한 부스를 목록에 반영했습니다." />}
-      <Card className="content-card table-card">
-        {closeMode && <div className="store-selection-bar">
-          <div className="store-selection-copy"><Text strong>폐점할 부스를 선택하세요.</Text><Text type="secondary">운영 중인 부스만 표시합니다.</Text></div>
-          <Space className="store-selection-actions" wrap size={8}>
-            <Text type="secondary">{selectedStores.length}개 선택</Text>
-            <Button size="small" disabled={selectedStores.length === 0 || closing} onClick={clearSelection}>선택 해제</Button>
-            <Button type="primary" danger size="small" disabled={selectedStores.length === 0} loading={closing} onClick={() => setCloseConfirmOpen(true)}>선택한 부스 폐점</Button>
-          </Space>
-        </div>}
-        <div className="toolbar">
-          <Input.Search value={query} onChange={(event) => { setQuery(event.target.value); clearSelection(); }} placeholder="부스명 검색" allowClear aria-label="부스명 검색" />
-          <Select value={brand} onChange={(value) => { setBrand(value); clearSelection(); }} aria-label="브랜드 필터" options={[{ label: "모든 브랜드", value: "all" }, ...brands.map((item) => ({ label: item.name, value: item.name }))]} />
-          <Select value={status} disabled={closeMode} onChange={(value) => { setStatus(value); clearSelection(); }} aria-label="운영 상태 필터" options={[{ label: "모든 운영 상태", value: "all" }, { label: "운영 중", value: "운영 중" }, { label: "폐점", value: "폐점" }]} />
-          {(query || brand !== "all" || (!closeMode && status !== "all") || sido !== "all" || sigungu !== "all") && <Button onClick={resetFilters}>조건 초기화</Button>}
-        </div>
-        <div className="store-region-filters" aria-label="행정구역 필터">
-          <Text strong>지역</Text>
-          <Select value={sido} onChange={(value) => { setSido(value); setSigungu("all"); clearSelection(); }} aria-label="시·도 필터" options={[{ label: "모든 시·도", value: "all" }, ...sidoOptions.filter((value) => value !== "all").map((value) => ({ label: value, value }))]} />
-          <Select value={sigungu} disabled={sido === "all"} onChange={(value) => { setSigungu(value); clearSelection(); }} aria-label="시·군·구 필터" options={[{ label: sido === "all" ? "시·도 먼저 선택" : "모든 시·군·구", value: "all" }, ...sigunguOptions.filter((value) => value !== "all").map((value) => ({ label: value, value }))]} />
-          <Text type="secondary">시·도를 선택하면 해당 시·군·구 목록이 좁혀집니다.</Text>
-        </div>
-        <div className="result-summary"><Text strong>{filtered.length}개 부스</Text></div>
-        {filtered.length ? <Table rowKey="id" rowSelection={closeMode ? closeRowSelection : undefined} rowClassName={(record) => record.id === highlighted ? "highlight-row" : ""} columns={columns} dataSource={filtered} scroll={{ x: 860 }} pagination={{ pageSize: 30, showSizeChanger: false, showTotal: (total) => `총 ${total}개` }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={stores.length ? "검색 조건에 맞는 부스가 없습니다." : "아직 등록된 부스가 없습니다."}>{stores.length ? <Button onClick={resetFilters}>검색 조건 초기화</Button> : <Button type="primary" onClick={() => setEditor("new")}>신규 부스 등록</Button>}</Empty>}
-      </Card>
-
-      <Modal open={Boolean(detail)} title="부스 상세" width={660} onCancel={() => setDetail(undefined)} footer={detail ? [<Button key="close" onClick={() => setDetail(undefined)}>닫기</Button>, <Button key="edit" onClick={() => { setEditor(detail); setDetail(undefined); }}>수정</Button>] : null}>
-        {detail && <Descriptions column={1} bordered size="small"><Descriptions.Item label="브랜드">{detail.brand}</Descriptions.Item><Descriptions.Item label="부스명">{detail.name}</Descriptions.Item><Descriptions.Item label="주소">{detail.address}</Descriptions.Item><Descriptions.Item label="위치 정보">{detail.coordinates}</Descriptions.Item><Descriptions.Item label="연락처">{detail.phone || "등록되지 않음"}</Descriptions.Item><Descriptions.Item label="운영 상태"><Tag color={detail.status === "운영 중" ? "green" : "default"}>{detail.status}</Tag></Descriptions.Item><Descriptions.Item label="최근 수정일">{detail.updatedAt}</Descriptions.Item></Descriptions>}
-      </Modal>
-      <Modal open={closeConfirmOpen} title={`선택한 ${selectedStores.length}개 부스를 폐점 처리할까요?`} okText="선택한 부스 폐점" okButtonProps={{ danger: true, loading: closing, disabled: selectedStores.length === 0 }} cancelText="취소" cancelButtonProps={{ disabled: closing }} closable={!closing} keyboard={!closing} mask={{ closable: !closing }} onOk={closeSelectedStores} onCancel={() => !closing && setCloseConfirmOpen(false)}>
-        <Paragraph>부스는 삭제되지 않으며, 폐점 상태로 목록에 계속 남습니다.</Paragraph>
-        <ul className="store-close-list">{selectedStores.map((store) => <li key={store.id}><div><strong>{store.name}</strong><span>{store.brand}</span></div><Tag color="green">운영 중</Tag></li>)}</ul>
-      </Modal>
-    </>
-  );
-}
-
 function QrParsingScreen({ onBack }: { onBack: () => void }) {
   const [platform, setPlatform] = useState<"Android" | "iOS">("Android");
   const rules = mockQrParsingRules.filter((rule) => rule.platform === platform);
@@ -1333,169 +1051,7 @@ function QrParsingScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const toBrandDraft = (record: BrandRecord): BrandDraft => ({
-  name: record.name,
-  androidQrSupported: record.androidQrSupported,
-  iosQrSupported: record.iosQrSupported,
-  mapVisible: record.mapVisible,
-});
-
-const EMPTY_BRAND_DRAFT: BrandDraft = {
-  name: "",
-  androidQrSupported: false,
-  iosQrSupported: false,
-  mapVisible: false,
-};
-
-type BrandEditorTarget = BrandRecord | "new";
-
 const normalizeDictionaryTerm = (value: string) => value.trim().toLocaleLowerCase().replace(/\s+/g, "");
-
-function BrandScreen({ brands, dictionaries, setBrands, onOpenQrParsing }: { brands: BrandRecord[]; dictionaries: DictionaryRecord[]; setBrands: React.Dispatch<React.SetStateAction<BrandRecord[]>>; onOpenQrParsing: () => void }) {
-  const { message, modal } = App.useApp();
-  const [query, setQuery] = useState("");
-  const [qrFilters, setQrFilters] = useState<BrandQrFilter[]>([]);
-  const [mapFilters, setMapFilters] = useState<BrandMapFilter[]>([]);
-  const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<BrandEditorTarget>();
-  const [draft, setDraft] = useState<BrandDraft>();
-  const [saving, setSaving] = useState(false);
-  const [highlighted, setHighlighted] = useState<string>();
-  const [similar, setSimilar] = useState<BrandRecord[]>([]);
-  const originalDraft = editing === "new" ? EMPTY_BRAND_DRAFT : editing ? toBrandDraft(editing) : undefined;
-  const dirty = Boolean(draft && originalDraft && JSON.stringify(draft) !== JSON.stringify(originalDraft));
-  const brandFiltersActive = Boolean(qrFilters.length || mapFilters.length);
-  const filtersActive = Boolean(query || brandFiltersActive);
-  const filtered = useMemo(() => brands
-    .filter((brand) => {
-      const dictionary = dictionaries.find((item) => item.canonicalTerm === brand.name);
-      const normalizedQuery = normalizeDictionaryTerm(query);
-      const matchesQuery = !normalizedQuery || [brand.name, ...(dictionary?.allowedTerms ?? [])].some((term) => normalizeDictionaryTerm(term).includes(normalizedQuery));
-      const qrSupported = brand.androidQrSupported || brand.iosQrSupported;
-      const matchesQr = qrFilters.length === 0
-        || (qrFilters.includes("supported") && qrSupported)
-        || (qrFilters.includes("unsupported") && !qrSupported);
-      const matchesMap = mapFilters.length === 0
-        || (mapFilters.includes("visible") && brand.mapVisible)
-        || (mapFilters.includes("hidden") && !brand.mapVisible);
-      return matchesQuery && matchesQr && matchesMap;
-    })
-    .sort((a, b) => a.name.localeCompare(b.name, "ko")), [brands, dictionaries, mapFilters, qrFilters, query]);
-  const qrFilterOptions = [
-    { value: "supported" as const, label: <span className="brand-filter-binary-label"><BrandBooleanMark value yesLabel="QR 지원" noLabel="QR 미지원" /><span className="brand-filter-count" aria-hidden>{brands.filter((brand) => brand.androidQrSupported || brand.iosQrSupported).length}</span></span> },
-    { value: "unsupported" as const, label: <span className="brand-filter-binary-label"><BrandBooleanMark value={false} yesLabel="QR 지원" noLabel="QR 미지원" /><span className="brand-filter-count" aria-hidden>{brands.filter((brand) => !brand.androidQrSupported && !brand.iosQrSupported).length}</span></span> },
-  ];
-  const mapFilterOptions = [
-    { value: "visible" as const, label: <span className="brand-filter-binary-label"><BrandBooleanMark value yesLabel="지도 표시" noLabel="지도 미표시" /><span className="brand-filter-count" aria-hidden>{brands.filter((brand) => brand.mapVisible).length}</span></span> },
-    { value: "hidden" as const, label: <span className="brand-filter-binary-label"><BrandBooleanMark value={false} yesLabel="지도 표시" noLabel="지도 미표시" /><span className="brand-filter-count" aria-hidden>{brands.filter((brand) => !brand.mapVisible).length}</span></span> },
-  ];
-
-  useEffect(() => {
-    let active = true;
-    if (!editing || !draft) return () => { active = false; };
-    const timer = window.setTimeout(async () => {
-      try {
-        const result = await adminAdapter.findSimilarBrands(draft.name, editing === "new" ? undefined : editing.id);
-        if (active) setSimilar(result);
-      } catch {
-        if (active) setSimilar([]);
-      }
-    }, 220);
-    return () => { active = false; window.clearTimeout(timer); };
-  }, [draft, editing]);
-  const resetBrandFilters = () => { setQrFilters([]); setMapFilters([]); setPage(1); };
-  const resetAllFilters = () => { setQuery(""); resetBrandFilters(); };
-  const openCreate = () => {
-    setSimilar([]);
-    setEditing("new");
-    setDraft({ ...EMPTY_BRAND_DRAFT });
-  };
-  const openEditor = (record: BrandRecord) => {
-    setSimilar([]);
-    setEditing(record);
-    setDraft(toBrandDraft(record));
-  };
-  const closeEditor = () => {
-    if (!dirty) { setEditing(undefined); setDraft(undefined); setSimilar([]); return; }
-    modal.confirm({ title: "변경 내용을 버릴까요?", content: "저장하지 않은 브랜드 정보는 사라집니다.", okText: "변경 내용 버리기", cancelText: "계속 수정", onOk: () => { setEditing(undefined); setDraft(undefined); setSimilar([]); } });
-  };
-  const save = async () => {
-    if (!editing || !draft) return;
-    if (!draft.name.trim()) { message.warning("브랜드명을 입력해 주세요."); return; }
-    const creating = editing === "new";
-    setSaving(true);
-    try {
-      const record = await adminAdapter.saveBrand(draft, creating ? undefined : editing.id);
-      setBrands((current) => creating ? [record, ...current] : current.map((item) => item.id === record.id ? record : item));
-      setEditing(undefined);
-      setDraft(undefined);
-      setHighlighted(record.id);
-      message.success(creating ? "브랜드를 추가했습니다." : "브랜드 정보를 수정했습니다.");
-    } catch {
-      message.error(creating ? "브랜드 추가에 실패했습니다. 입력 내용은 그대로 유지됩니다." : "브랜드 수정에 실패했습니다. 입력 내용은 그대로 유지됩니다.");
-    } finally { setSaving(false); }
-  };
-
-  const columns: TableProps<BrandRecord>["columns"] = [
-    { title: "브랜드명", dataIndex: "name", render: (value) => <Text strong>{value}</Text> },
-    { title: "Android QR", width: 110, align: "center", render: (_, record) => <BrandBooleanMark value={record.androidQrSupported} yesLabel="Android QR 가능" noLabel="Android QR 불가" /> },
-    { title: "iOS QR", width: 100, align: "center", render: (_, record) => <BrandBooleanMark value={record.iosQrSupported} yesLabel="iOS QR 가능" noLabel="iOS QR 불가" /> },
-    { title: "지도 표시", width: 100, align: "center", render: (_, record) => <BrandBooleanMark value={record.mapVisible} yesLabel="지도 표시" noLabel="지도 미표시" /> },
-    { title: "최근 수정일", dataIndex: "updatedAt", width: 130, responsive: ["lg"] },
-    { title: "작업", width: 100, render: (_, record) => <Button type="link" size="small" onClick={() => openEditor(record)}>정보 수정</Button> },
-  ];
-
-  return (
-    <>
-      <AdminPageHeader title={VIEW_META.brands.title} action={<Space className="page-heading-actions" wrap><Button icon={<CodeOutlined />} onClick={onOpenQrParsing}>QR 파싱 로직</Button><Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>브랜드 추가</Button></Space>} />
-      {highlighted && <Alert className="success-banner" type="success" showIcon closable={{ onClose: () => setHighlighted(undefined) }} title="변경한 브랜드를 목록에 반영했습니다." />}
-      <Card className="content-card brand-filter-card">
-        <div className="brand-filter-heading">
-          <Title level={3}>브랜드 필터</Title>
-          <Button type="text" size="small" icon={<ReloadOutlined />} className={`brand-filter-reset ${brandFiltersActive ? "" : "is-placeholder"}`} disabled={!brandFiltersActive} aria-hidden={!brandFiltersActive} tabIndex={brandFiltersActive ? 0 : -1} onClick={resetBrandFilters}>초기화</Button>
-        </div>
-        <div className="brand-filter-rows">
-          <div className="brand-filter-row">
-            <Text strong>QR 지원</Text>
-            <Checkbox.Group<BrandQrFilter> name="brand-qr-filter" value={qrFilters} options={qrFilterOptions} aria-label="QR 지원 필터" onChange={(values) => { setQrFilters(values); setPage(1); }} />
-          </div>
-          <div className="brand-filter-row">
-            <Text strong>지도 표시</Text>
-            <Checkbox.Group<BrandMapFilter> name="brand-map-filter" value={mapFilters} options={mapFilterOptions} aria-label="지도 표시 필터" onChange={(values) => { setMapFilters(values); setPage(1); }} />
-          </div>
-        </div>
-      </Card>
-      <Card className="content-card table-card">
-        <div className="brand-search-bar">
-          <Input.Search value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="브랜드명 검색" allowClear aria-label="브랜드명 검색" />
-        </div>
-        <div className="result-summary"><Text strong>{filtered.length}개 브랜드</Text></div>
-        {filtered.length ? <Table rowKey="id" rowClassName={(record) => record.id === highlighted ? "highlight-row" : ""} columns={columns} dataSource={filtered} scroll={{ x: 650 }} pagination={{ current: page, pageSize: 30, responsive: true, showLessItems: true, showSizeChanger: false, showTotal: (total) => `총 ${total}개`, onChange: setPage }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={brands.length ? "검색 조건에 맞는 브랜드가 없습니다." : "등록된 브랜드가 없습니다."}>{brands.length ? filtersActive && <Button onClick={resetAllFilters}>검색과 필터 초기화</Button> : <Button type="primary" onClick={openCreate}>첫 브랜드 추가</Button>}</Empty>}
-      </Card>
-
-      <Modal open={Boolean(editing && draft)} title={editing === "new" ? "브랜드 추가" : "브랜드 정보 수정"} okText={editing === "new" ? "추가" : "저장"} cancelText="취소" confirmLoading={saving} onOk={save} onCancel={closeEditor}>
-        {draft && <Form layout="vertical" requiredMark={false}>
-          <Form.Item label="브랜드명" required>
-            <Input value={draft.name} placeholder="네컷사진 브랜드의 대표 이름" onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
-          </Form.Item>
-          {similar.length > 0 && <Alert type="warning" showIcon title="유사한 브랜드가 있습니다" description={`${similar.map((item) => item.name).join(", ")} 브랜드와 중복되지 않는지 확인해 주세요.`} />}
-          <div className="support-control">
-            <Text strong>Android QR 지원</Text>
-            <Switch checked={draft.androidQrSupported} onChange={(value) => setDraft({ ...draft, androidQrSupported: value })} checkedChildren="O" unCheckedChildren="X" aria-label="Android QR 지원 여부" />
-          </div>
-          <div className="support-control">
-            <Text strong>iOS QR 지원</Text>
-            <Switch checked={draft.iosQrSupported} onChange={(value) => setDraft({ ...draft, iosQrSupported: value })} checkedChildren="O" unCheckedChildren="X" aria-label="iOS QR 지원 여부" />
-          </div>
-          <div className="support-control">
-            <Text strong>지도에 브랜드 표시</Text>
-            <Switch checked={draft.mapVisible} onChange={(value) => setDraft({ ...draft, mapVisible: value })} checkedChildren="O" unCheckedChildren="X" aria-label="지도 표시 여부" />
-          </div>
-        </Form>}
-      </Modal>
-    </>
-  );
-}
 
 const EMPTY_DICTIONARY_DRAFT: DictionaryDraft = { canonicalTerm: "", allowedTerms: [] };
 
@@ -1565,240 +1121,6 @@ function DictionaryScreen({ dictionaries, setDictionaries }: { dictionaries: Dic
           <Form.Item label="원 단어" required><Input value={draft.canonicalTerm} placeholder="예: 인생네컷" onChange={(event) => setDraft({ ...draft, canonicalTerm: event.target.value })} /></Form.Item>
           <Form.Item label="허용 단어"><Input.TextArea value={draft.allowedTerms.join("\n")} rows={6} placeholder={"인생 네컷\n인샹네컷"} onChange={(event) => setDraft({ ...draft, allowedTerms: event.target.value.split(/\n/).map((term) => term.trim()).filter(Boolean) })} /></Form.Item>
         </Form>}
-      </Modal>
-    </>
-  );
-}
-
-type PoseScreenProps = {
-  poses: PoseRecord[];
-  setPoses: React.Dispatch<React.SetStateAction<PoseRecord[]>>;
-};
-
-type PoseFilter = "all" | number;
-
-const MAX_POSE_FILES = 10;
-const MAX_POSE_FILE_SIZE = 10 * 1024 * 1024;
-
-const isSupportedPoseFile = (file: File) =>
-  ["image/jpeg", "image/png"].includes(file.type) || /\.(jpe?g|png)$/i.test(file.name);
-
-function PoseScreen({ poses, setPoses }: PoseScreenProps) {
-  const { message } = App.useApp();
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const [filter, setFilter] = useState<PoseFilter>("all");
-  const [uploadOpen, setUploadOpen] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
-  const [peopleCount, setPeopleCount] = useState(2);
-  const [uploading, setUploading] = useState(false);
-  const [highlighted, setHighlighted] = useState<string[]>([]);
-
-  const previews = useMemo(
-    () => selectedFiles.map((file) => ({ file, url: URL.createObjectURL(file) })),
-    [selectedFiles],
-  );
-
-  useEffect(() => () => previews.forEach(({ url }) => URL.revokeObjectURL(url)), [previews]);
-
-  useEffect(() => {
-    if (!highlighted.length) return;
-    const timer = window.setTimeout(() => setHighlighted([]), 1800);
-    return () => window.clearTimeout(timer);
-  }, [highlighted]);
-
-  const counts = useMemo(
-    () => [1, 2, 3, 4].map((count) => ({ count, total: poses.filter((pose) => pose.peopleCount === count).length })),
-    [poses],
-  );
-
-  const filtered = useMemo(
-    () => filter === "all" ? poses : poses.filter((pose) => pose.peopleCount === filter),
-    [filter, poses],
-  );
-
-  const addFiles = (incoming: File[]) => {
-    const supported = incoming.filter(isSupportedPoseFile);
-    const withinSize = supported.filter((file) => file.size <= MAX_POSE_FILE_SIZE);
-    if (supported.length !== incoming.length) message.warning("JPG 또는 PNG 이미지만 선택할 수 있습니다.");
-    if (withinSize.length !== supported.length) message.warning("이미지 한 장의 용량은 10MB 이하여야 합니다.");
-
-    const existingKeys = new Set(selectedFiles.map((file) => `${file.name}-${file.size}-${file.lastModified}`));
-    const unique = withinSize.filter((file) => !existingKeys.has(`${file.name}-${file.size}-${file.lastModified}`));
-    const room = Math.max(0, MAX_POSE_FILES - selectedFiles.length);
-    if (unique.length > room) message.warning(`한 번에 최대 ${MAX_POSE_FILES}장까지 업로드할 수 있습니다.`);
-    setSelectedFiles((current) => [...current, ...unique.slice(0, room)]);
-  };
-
-  const resetUpload = () => {
-    setSelectedFiles([]);
-    setPeopleCount(2);
-    setUploadOpen(false);
-  };
-
-  const upload = async () => {
-    if (!selectedFiles.length) {
-      message.warning("업로드할 이미지를 한 장 이상 선택해 주세요.");
-      return;
-    }
-    setUploading(true);
-    try {
-      const records = await adminAdapter.uploadPoses(selectedFiles.map((file) => ({ file, peopleCount })));
-      setPoses((current) => [...records, ...current.filter((pose) => !records.some((record) => record.id === pose.id))]);
-      setFilter(peopleCount);
-      setHighlighted(records.map((record) => record.id));
-      message.success(`${records.length}개의 포즈를 등록했습니다.`);
-      resetUpload();
-    } catch {
-      message.error("포즈를 등록하지 못했습니다. 선택한 이미지는 그대로 유지됩니다.");
-    } finally {
-      setUploading(false);
-    }
-  };
-
-  const filterItems: Array<{ key: PoseFilter; label: string; total: number }> = [
-    { key: "all", label: "전체", total: poses.length },
-    ...counts.map(({ count, total }) => ({ key: count, label: `${count}인`, total })),
-  ];
-
-  return (
-    <>
-      <AdminPageHeader
-        title={VIEW_META.poses.title}
-        action={<Button type="primary" onClick={() => setUploadOpen(true)}>포즈 업로드</Button>}
-      />
-
-      <Card className="content-card pose-library-card">
-        <div className="pose-library-heading">
-          <Title level={3}>포즈 목록</Title>
-          <Text className="pose-total-copy"><strong>{filtered.length}</strong>개</Text>
-        </div>
-
-        <div className="pose-filter-rail">
-          <Segmented<PoseFilter>
-            block
-            className="pose-filter-segmented"
-            classNames={{ item: "pose-filter-segment-item" }}
-            name="pose-people-filter"
-            size="large"
-            value={filter}
-            aria-label="포즈 인원수 필터"
-            options={filterItems.map((item) => ({
-              value: item.key,
-              label: (
-                <span className="filter-segment-label">
-                  <span>{item.label}</span>
-                  <span className="filter-segment-count" aria-hidden="true">{item.total}</span>
-                  <span className="sr-only">{item.total}개</span>
-                </span>
-              ),
-            }))}
-            onChange={setFilter}
-          />
-        </div>
-
-        {filtered.length ? (
-          <div className="pose-grid" data-testid="pose-grid">
-            {filtered.map((pose) => (
-              <article key={pose.id} className={highlighted.includes(pose.id) ? "pose-card highlighted" : "pose-card"}>
-                <div className="pose-image-frame">
-                  <Image
-                    src={pose.imageUrl}
-                    alt={`${pose.peopleCount}인 촬영 포즈`}
-                    className="pose-image"
-                    preview={{ mask: "크게 보기" }}
-                  />
-                </div>
-                <div className="pose-card-body">
-                  <div className="pose-card-meta">
-                    <Tag className={`pose-people-tag people-${Math.min(pose.peopleCount, 4)}`}>{pose.peopleCount}인</Tag>
-                    <Text type="secondary">{pose.createdAt}</Text>
-                  </div>
-                  <Text className="pose-file-name" ellipsis={{ tooltip: pose.originalFileName }}>{pose.originalFileName}</Text>
-                </div>
-              </article>
-            ))}
-          </div>
-        ) : (
-          <Empty
-            image={Empty.PRESENTED_IMAGE_SIMPLE}
-            description={poses.length ? `${filter}인 포즈가 아직 없습니다.` : "아직 등록된 포즈가 없습니다."}
-          >
-            {poses.length ? <Button onClick={() => setFilter("all")}>전체 포즈 보기</Button> : <Button type="primary" onClick={() => setUploadOpen(true)}>첫 포즈 업로드</Button>}
-          </Empty>
-        )}
-      </Card>
-
-      <Modal
-        open={uploadOpen}
-        title="포즈 업로드"
-        width={760}
-        okText={`${selectedFiles.length}개 포즈 등록`}
-        cancelText="취소"
-        confirmLoading={uploading}
-        okButtonProps={{ disabled: selectedFiles.length === 0 }}
-        onOk={upload}
-        onCancel={() => !uploading && resetUpload()}
-      >
-        <Alert
-          type="info"
-          showIcon
-          title="JPG·PNG · 장당 10MB 이하 · 최대 10장"
-        />
-
-        <Form layout="vertical" requiredMark={false} className="pose-upload-form">
-          <Form.Item label="함께 찍는 인원수" required>
-            <Radio.Group
-              value={peopleCount}
-              onChange={(event) => setPeopleCount(event.target.value)}
-              optionType="button"
-              buttonStyle="solid"
-              options={[1, 2, 3, 4].map((count) => ({ label: `${count}인`, value: count }))}
-              aria-label="포즈 인원수"
-            />
-          </Form.Item>
-
-          <Form.Item label="포즈 이미지" required extra={`${selectedFiles.length}/${MAX_POSE_FILES}장 선택`}>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept="image/jpeg,image/png"
-              multiple
-              hidden
-              onChange={(event) => {
-                addFiles(Array.from(event.target.files ?? []));
-                event.target.value = "";
-              }}
-            />
-            <div
-              className="pose-dropzone"
-              onDragOver={(event) => event.preventDefault()}
-              onDrop={(event) => {
-                event.preventDefault();
-                addFiles(Array.from(event.dataTransfer.files));
-              }}
-            >
-              <strong>이미지를 끌어놓거나 파일을 선택하세요</strong>
-              <Button onClick={() => fileInputRef.current?.click()}>이미지 선택</Button>
-            </div>
-          </Form.Item>
-        </Form>
-
-        {previews.length > 0 && (
-          <div className="pose-upload-previews" aria-label="선택한 포즈 이미지">
-            {previews.map(({ file, url }) => (
-              <div key={`${file.name}-${file.size}-${file.lastModified}`} className="pose-upload-preview">
-                <Image src={url} alt={`${file.name} 미리보기`} preview={false} />
-                <button
-                  type="button"
-                  onClick={() => setSelectedFiles((current) => current.filter((item) => item !== file))}
-                  aria-label={`${file.name} 제거`}
-                >
-                  제거
-                </button>
-              </div>
-            ))}
-          </div>
-        )}
       </Modal>
     </>
   );
@@ -1888,15 +1210,11 @@ function AdminWorkspace() {
           ))}
         </nav>
         <Content className="admin-content">
-          {view === "dashboard" ? <OverviewScreen mode={loadMode} /> : view === "brand-news" ? <BrandNewsScreen /> : view === "instagram" ? <InstagramMetricsScreen /> : view === "changelog" ? <ChangelogScreen /> : loading ? <LoadingPanel label="운영 데이터를 불러오고 있어요" /> : error ? <ErrorPanel onRetry={load} /> : (
+          {view === "dashboard" ? <OverviewScreen mode={loadMode} /> : view === "brand-news" ? <BrandNewsScreen /> : view === "instagram" ? <InstagramMetricsScreen /> : view === "changelog" ? <ChangelogScreen /> : view === "stores" ? <ManualBoothScreen /> : view === "brands" ? <BrandScreen onOpenQrParsing={() => navigate("qr-parsing")} /> : view === "poses" ? <PoseScreen /> : view === "qr-parsing" ? <QrParsingScreen onBack={() => navigate("brands")} /> : loading ? <LoadingPanel label="운영 데이터를 불러오고 있어요" /> : error ? <ErrorPanel onRetry={load} /> : (
             <>
               {view === "notifications" && <NotificationScreen records={data.notifications} setRecords={(update) => setData((current) => ({ ...current, notifications: typeof update === "function" ? update(current.notifications) : update }))} />}
-              {view === "stores" && <StoreScreen stores={data.stores} brands={data.brands} setStores={(update) => setData((current) => ({ ...current, stores: typeof update === "function" ? update(current.stores) : update }))} />}
-              {view === "brands" && <BrandScreen brands={data.brands} dictionaries={data.dictionaries} setBrands={(update) => setData((current) => ({ ...current, brands: typeof update === "function" ? update(current.brands) : update }))} onOpenQrParsing={() => navigate("qr-parsing")} />}
               {view === "dictionary" && <DictionaryScreen dictionaries={data.dictionaries} setDictionaries={(update) => setData((current) => ({ ...current, dictionaries: typeof update === "function" ? update(current.dictionaries) : update }))} />}
-              {view === "poses" && <PoseScreen poses={data.poses} setPoses={(update) => setData((current) => ({ ...current, poses: typeof update === "function" ? update(current.poses) : update }))} />}
               {view === "analytics" && <AnalyticsScreen events={data.analyticsEvents} metrics={analytics.metrics} granularity={analytics.granularity} range={analytics.range} refreshing={analytics.refreshing} cooldownRemaining={analytics.cooldownRemaining} refreshError={analytics.refreshError} onRefresh={analytics.refresh} onGranularityChange={analytics.setGranularity} onRangeChange={analytics.setRange} />}
-              {view === "qr-parsing" && <QrParsingScreen onBack={() => navigate("brands")} />}
             </>
           )}
         </Content>

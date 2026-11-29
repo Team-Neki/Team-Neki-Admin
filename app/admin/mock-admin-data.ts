@@ -1,4 +1,4 @@
-import type { AddressSuggestion, AdminSnapshot, DictionaryRecord, NotificationRecipient } from "./types";
+import type { AdminSnapshot, DictionaryRecord, NotificationRecipient } from "./types";
 import { mockAnalyticsEvents } from "./mock-analytics-events";
 
 /**
@@ -193,62 +193,6 @@ export const mockAdminSnapshot: AdminSnapshot = {
       sentAt: "2026. 07. 10. 09:21",
     },
   ],
-  stores: [
-    { id: "store-01", brand: "포토이즘", name: "포토이즘 강남점", sido: "서울특별시", sigungu: "강남구", address: "서울 강남구 강남대로 438", coordinates: "37.5008, 127.0266", phone: "02-555-0147", status: "운영 중", updatedAt: "2026. 08. 01." },
-    { id: "store-02", brand: "인생네컷", name: "인생네컷 성수점", sido: "서울특별시", sigungu: "성동구", address: "서울 성동구 연무장길 28", coordinates: "37.5435, 127.0549", phone: "02-466-4412", status: "운영 중", updatedAt: "2026. 07. 30." },
-    { id: "store-03", brand: "하루필름", name: "하루필름 홍대점", sido: "서울특별시", sigungu: "마포구", address: "서울 마포구 와우산로21길 20", coordinates: "37.5520, 126.9226", phone: "070-8801-1024", status: "운영 중", updatedAt: "2026. 07. 29." },
-    { id: "store-04", brand: "포토그레이", name: "포토그레이 대학로점", sido: "서울특별시", sigungu: "종로구", address: "서울 종로구 대학로12길 61", coordinates: "37.5825, 127.0029", phone: "", status: "폐점", updatedAt: "2026. 07. 18." },
-    { id: "store-05", brand: "포토이즘", name: "포토이즘 잠실점", sido: "서울특별시", sigungu: "송파구", address: "서울 송파구 올림픽로12길 17", coordinates: "37.5112, 127.0845", phone: "02-756-0831", status: "운영 중", updatedAt: "2026. 07. 15." },
-    { id: "store-06", brand: "인생네컷", name: "인생네컷 잠실새내점", sido: "서울특별시", sigungu: "송파구", address: "서울 송파구 백제고분로7길 42", coordinates: "37.5112, 127.0845", phone: "02-0000-1006", status: "운영 중", updatedAt: "2026. 07. 13." },
-    { id: "store-07", brand: "포토시그니처", name: "포토시그니처 을지로점", sido: "서울특별시", sigungu: "중구", address: "서울 중구 을지로 100", coordinates: "37.5663, 126.9910", phone: "02-0000-1007", status: "운영 중", updatedAt: "2026. 07. 11." },
-    { id: "store-08", brand: "포토매틱", name: "포토매틱 한남점", sido: "서울특별시", sigungu: "용산구", address: "서울 용산구 이태원로54길 26", coordinates: "37.5365, 127.0003", phone: "02-0000-1008", status: "폐점", updatedAt: "2026. 07. 09." },
-    { id: "store-09", brand: "하루필름", name: "하루필름 합정점", sido: "서울특별시", sigungu: "마포구", address: "서울 마포구 양화로 45", coordinates: "37.5485, 126.9135", phone: "02-0000-1009", status: "운영 중", updatedAt: "2026. 07. 07." },
-    { id: "store-10", brand: "포토그레이", name: "포토그레이 신촌점", sido: "서울특별시", sigungu: "서대문구", address: "서울 서대문구 연세로 13", coordinates: "37.5596, 126.9386", phone: "02-0000-1010", status: "운영 중", updatedAt: "2026. 07. 05." },
-    { id: "store-11", brand: "포토이즘", name: "포토이즘 건대점", sido: "서울특별시", sigungu: "광진구", address: "서울 광진구 아차산로 225", coordinates: "37.5407, 127.0691", phone: "02-0000-1011", status: "운영 중", updatedAt: "2026. 07. 03." },
-    { id: "store-12", brand: "인생네컷", name: "인생네컷 신림점", sido: "서울특별시", sigungu: "관악구", address: "서울 관악구 신림로 325", coordinates: "37.4845, 126.9292", phone: "02-0000-1012", status: "폐점", updatedAt: "2026. 07. 01." },
-  ],
-  // Android는 local.properties 설정과 URL 판별 분기, iOS는 develop 브랜치의
-  // QRCodeParsingStrategy 목록을 확인한 플랫폼별 지원 상태입니다.
-  // 설정값과 실제 URL은 복사하지 않습니다.
-  brands: [
-    { id: "brand-01", name: "인생네컷", androidQrSupported: true, iosQrSupported: true, mapVisible: true, updatedAt: "2026. 08. 01." },
-    { id: "brand-02", name: "포토이즘", androidQrSupported: true, iosQrSupported: true, mapVisible: true, updatedAt: "2026. 07. 30." },
-    { id: "brand-03", name: "포토그레이", androidQrSupported: true, iosQrSupported: true, mapVisible: true, updatedAt: "2026. 08. 03." },
-    { id: "brand-04", name: "하루필름", androidQrSupported: true, iosQrSupported: true, mapVisible: true, updatedAt: "2026. 08. 03." },
-    { id: "brand-05", name: "포토시그니처", androidQrSupported: true, iosQrSupported: true, mapVisible: true, updatedAt: "2026. 08. 03." },
-    { id: "brand-06", name: "포토매틱", androidQrSupported: false, iosQrSupported: false, mapVisible: false, updatedAt: "2026. 07. 10." },
-    { id: "brand-07", name: "포토드링크", androidQrSupported: false, iosQrSupported: false, mapVisible: false, updatedAt: "2026. 08. 03." },
-    { id: "brand-08", name: "포토랩플러스", androidQrSupported: false, iosQrSupported: false, mapVisible: true, updatedAt: "2026. 07. 06." },
-    { id: "brand-09", name: "셀픽스", androidQrSupported: false, iosQrSupported: false, mapVisible: false, updatedAt: "2026. 08. 03." },
-    { id: "brand-10", name: "모노맨션", androidQrSupported: true, iosQrSupported: true, mapVisible: true, updatedAt: "2026. 08. 03." },
-    { id: "brand-11", name: "포토하임", androidQrSupported: false, iosQrSupported: false, mapVisible: false, updatedAt: "2026. 08. 03." },
-    { id: "brand-12", name: "포토스트리트", androidQrSupported: false, iosQrSupported: false, mapVisible: false, updatedAt: "2026. 08. 03." },
-    { id: "brand-13", name: "플랜비 스튜디오", androidQrSupported: false, iosQrSupported: false, mapVisible: true, updatedAt: "2026. 08. 03." },
-    { id: "brand-14", name: "돈룩업", androidQrSupported: false, iosQrSupported: false, mapVisible: true, updatedAt: "2026. 08. 03." },
-    { id: "brand-15", name: "픽닷", androidQrSupported: false, iosQrSupported: false, mapVisible: true, updatedAt: "2026. 08. 03." },
-    { id: "brand-16", name: "비룸 스튜디오", androidQrSupported: false, iosQrSupported: false, mapVisible: true, updatedAt: "2026. 08. 03." },
-    { id: "brand-17", name: "아우라픽", androidQrSupported: false, iosQrSupported: true, mapVisible: false, updatedAt: "2026. 08. 05." },
-  ],
   dictionaries: mockDictionaryEntries,
-  poses: [
-    { id: "pose-4-a", imageUrl: "/poses/pose-4-a.jpg", originalFileName: "friends-fourcut-01.jpg", peopleCount: 4, createdAt: "2026. 08. 02. 11:24" },
-    { id: "pose-4-b", imageUrl: "/poses/pose-4-b.jpg", originalFileName: "friends-fourcut-02.jpg", peopleCount: 4, createdAt: "2026. 08. 02. 10:18" },
-    { id: "pose-3-a", imageUrl: "/poses/pose-3-a.jpg", originalFileName: "trio-fourcut-01.jpg", peopleCount: 3, createdAt: "2026. 08. 01. 18:42" },
-    { id: "pose-3-b", imageUrl: "/poses/pose-3-b.jpg", originalFileName: "trio-fourcut-02.jpg", peopleCount: 3, createdAt: "2026. 08. 01. 17:05" },
-    { id: "pose-2-a", imageUrl: "/poses/pose-2-a.jpg", originalFileName: "couple-fourcut-01.jpg", peopleCount: 2, createdAt: "2026. 07. 31. 16:32" },
-    { id: "pose-2-b", imageUrl: "/poses/pose-2-b.jpg", originalFileName: "couple-fourcut-02.jpg", peopleCount: 2, createdAt: "2026. 07. 31. 15:12" },
-    { id: "pose-1-a", imageUrl: "/poses/pose-1-a.jpg", originalFileName: "solo-fourcut-01.jpg", peopleCount: 1, createdAt: "2026. 07. 30. 14:58" },
-    { id: "pose-1-b", imageUrl: "/poses/pose-1-b.jpg", originalFileName: "solo-fourcut-02.jpg", peopleCount: 1, createdAt: "2026. 07. 30. 14:21" },
-  ],
   analyticsEvents: mockAnalyticsEvents,
 };
-
-export const mockAddressSuggestions: AddressSuggestion[] = [
-  { id: "address-01", address: "서울 강남구 테헤란로 142", coordinates: "37.5000, 127.0365" },
-  { id: "address-02", address: "서울 마포구 양화로 188", coordinates: "37.5562, 126.9247" },
-  { id: "address-04", address: "서울 성동구 연무장길 35", coordinates: "37.5429, 127.0561" },
-  { id: "address-05", address: "서울 송파구 올림픽로 240", coordinates: "37.5112, 127.0982" },
-  { id: "address-06", address: "서울 용산구 한강대로 100", coordinates: "37.5299, 126.9650" },
-  { id: "address-07", address: "서울 종로구 종로 33", coordinates: "37.5704, 126.9831" },
-  { id: "address-08", address: "서울 강서구 마곡중앙로 161", coordinates: "37.5603, 126.8327" },
-];

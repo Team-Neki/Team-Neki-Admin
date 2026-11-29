@@ -81,40 +81,6 @@ export type NotificationRecord = NotificationDraft & {
   failureReason?: string;
 };
 
-export type StoreStatus = "운영 중" | "폐점";
-
-export type StoreRecord = {
-  id: string;
-  brand: string;
-  name: string;
-  sido: string;
-  sigungu: string;
-  address: string;
-  coordinates: string;
-  phone: string;
-  status: StoreStatus;
-  updatedAt: string;
-};
-
-export type StoreDraft = Omit<StoreRecord, "id" | "status" | "updatedAt">;
-
-export type AddressSuggestion = {
-  id: string;
-  address: string;
-  coordinates: string;
-};
-
-export type BrandRecord = {
-  id: string;
-  name: string;
-  androidQrSupported: boolean;
-  iosQrSupported: boolean;
-  mapVisible: boolean;
-  updatedAt: string;
-};
-
-export type BrandDraft = Omit<BrandRecord, "id" | "updatedAt">;
-
 /** 검색어 별칭을 원 단어로 정규화하기 위한 화면 전용 사전 모델입니다. */
 export type DictionaryRecord = {
   id: string;
@@ -124,23 +90,6 @@ export type DictionaryRecord = {
 };
 
 export type DictionaryDraft = Omit<DictionaryRecord, "id" | "updatedAt">;
-
-/**
- * 포즈 화면에서 사용하는 UI 모델입니다.
- * 실제 업로드 API의 필드명/enum과 분리해 두고 adapter에서 변환합니다.
- */
-export type PoseRecord = {
-  id: string;
-  imageUrl: string;
-  originalFileName: string;
-  peopleCount: number;
-  createdAt: string;
-};
-
-export type PoseUploadInput = {
-  file: File;
-  peopleCount: number;
-};
 
 export type AnalyticsEventParameter = {
   name: string;
@@ -208,10 +157,7 @@ export type QrParsingRule = {
 
 export type AdminSnapshot = {
   notifications: NotificationRecord[];
-  stores: StoreRecord[];
-  brands: BrandRecord[];
   dictionaries: DictionaryRecord[];
-  poses: PoseRecord[];
   analyticsEvents: AnalyticsEventRecord[];
 };
 
@@ -226,14 +172,7 @@ export interface AdminAdapter {
   estimateAudience(draft: NotificationDraft): Promise<number>;
   sendNotification(draft: NotificationDraft, expectedRecipients: number): Promise<NotificationRecord>;
   cancelNotification(id: string): Promise<NotificationRecord>;
-  searchAddresses(query: string): Promise<AddressSuggestion[]>;
-  findSimilarStores(draft: StoreDraft, excludeId?: string): Promise<StoreRecord[]>;
-  saveStore(draft: StoreDraft, id?: string): Promise<StoreRecord>;
-  closeStores(ids: string[]): Promise<StoreRecord[]>;
-  findSimilarBrands(name: string, excludeId?: string): Promise<BrandRecord[]>;
-  saveBrand(draft: BrandDraft, id?: string): Promise<BrandRecord>;
   saveDictionary(draft: DictionaryDraft, id?: string): Promise<DictionaryRecord>;
-  uploadPoses(input: PoseUploadInput[]): Promise<PoseRecord[]>;
   refreshAnalytics(query: AnalyticsMetricsQuery): Promise<AnalyticsRefreshResult>;
 }
 export type BrandNewsPostFailure = {
