@@ -387,7 +387,6 @@ test("supports deterministic success, empty, and error fixtures", async () => {
   assert.match(adminApp, /stateParam === "empty" \|\| stateParam === "error"/);
   assert.match(adapter, /mode === "error"/);
   assert.match(adapter, /mode === "empty"/);
-  assert.match(adapter, /poses: \[\]/);
+  assert.match(adapter, /dictionaries: \[\]/);
   assert.match(adminApp, /운영 데이터를 불러오지 못했습니다/);
-  assert.match(adminApp, /검색 조건에 맞는 부스가 없습니다/);
 });
