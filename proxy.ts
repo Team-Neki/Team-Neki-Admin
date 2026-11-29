@@ -16,7 +16,7 @@ export async function proxy(request: NextRequest) {
     response.headers.set("Cache-Control", "private, no-store");
     return response;
   }
-  if (pathname.startsWith("/_next/") || pathname.startsWith("/poses/") || ["/icon.png", "/apple-icon.png", "/og.png", "/favicon.ico"].includes(pathname)) return NextResponse.next();
+  if (pathname.startsWith("/_next/") || ["/icon.png", "/apple-icon.png", "/og.png", "/favicon.ico"].includes(pathname)) return NextResponse.next();
   const access = await getAdminAccess(request.headers);
   if (!access.ok) {
     if (pathname.startsWith("/api/")) return accessError(access);
