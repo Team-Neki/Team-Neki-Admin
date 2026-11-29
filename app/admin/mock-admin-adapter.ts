@@ -1,10 +1,8 @@
-import { mockAddressSuggestions, mockAdminSnapshot, mockNotificationRecipients } from "./mock-admin-data";
+import { mockAdminSnapshot, mockNotificationRecipients } from "./mock-admin-data";
 import { loadLocalAdminSnapshot, saveLocalAdminSnapshot } from "./local-admin-storage";
 import type {
   AdminAdapter,
   AdminSnapshot,
-  BrandDraft,
-  BrandRecord,
   DashboardGranularity,
   DashboardMetricKey,
   DashboardMetrics,
@@ -16,21 +14,10 @@ import type {
   LoadMode,
   NotificationDraft,
   NotificationRecord,
-  PoseRecord,
-  PoseUploadInput,
-  StoreDraft,
-  StoreRecord,
 } from "./types";
 import dayjs, { type Dayjs } from "dayjs";
 
 const wait = (delay = 320) => new Promise((resolve) => setTimeout(resolve, delay));
-
-const readImage = (file: File) => new Promise<string>((resolve, reject) => {
-  const reader = new FileReader();
-  reader.onload = () => typeof reader.result === "string" ? resolve(reader.result) : reject(new Error("이미지를 읽지 못했습니다."));
-  reader.onerror = () => reject(reader.error ?? new Error("이미지를 읽지 못했습니다."));
-  reader.readAsDataURL(file);
-});
 
 const state: AdminSnapshot = structuredClone(mockAdminSnapshot);
 let stateHydration: Promise<void> | undefined;
@@ -40,10 +27,7 @@ const ensureStateHydrated = () => {
   stateHydration = loadLocalAdminSnapshot().then((stored) => {
     if (!stored) return;
     if (Array.isArray(stored.notifications)) state.notifications = stored.notifications;
-    if (Array.isArray(stored.stores)) state.stores = stored.stores;
-    if (Array.isArray(stored.brands)) state.brands = stored.brands;
     if (Array.isArray(stored.dictionaries)) state.dictionaries = stored.dictionaries;
-    if (Array.isArray(stored.poses)) state.poses = stored.poses;
     if (Array.isArray(stored.analyticsEvents)) state.analyticsEvents = stored.analyticsEvents;
   });
   return stateHydration;
@@ -107,7 +91,7 @@ export const mockAdminAdapter: AdminAdapter = {
   async load(mode: LoadMode = "success"): Promise<AdminSnapshot> {
     await wait();
     if (mode === "error") throw new Error("운영 데이터를 불러오지 못했습니다.");
-    if (mode === "empty") return { notifications: [], stores: [], brands: [], dictionaries: [], poses: [], analyticsEvents: [] };
+    if (mode === "empty") return { notifications: [], dictionaries: [], analyticsEvents: [] };
     await ensureStateHydrated();
     return structuredClone(state);
   },
@@ -228,85 +212,6 @@ export const mockAdminAdapter: AdminAdapter = {
     return structuredClone(record);
   },
 
-  async searchAddresses(query: string) {
-    await wait(260);
-    const normalized = query.trim().toLocaleLowerCase();
-    const result = normalized
-      ? mockAddressSuggestions.filter((item) => item.address.toLocaleLowerCase().includes(normalized))
-      : mockAddressSuggestions;
-    return structuredClone(result.slice(0, 6));
-  },
-
-  async findSimilarStores(draft: StoreDraft, excludeId?: string): Promise<StoreRecord[]> {
-    await wait(240);
-    await ensureStateHydrated();
-    const name = draft.name.trim().toLocaleLowerCase();
-    if (name.length < 2) return [];
-    return structuredClone(state.stores.filter((store) =>
-      store.id !== excludeId &&
-      (store.name.toLocaleLowerCase().includes(name) ||
-        (Boolean(draft.brand) && store.brand === draft.brand && Boolean(draft.address) && store.address === draft.address)),
-    ));
-  },
-
-  async saveStore(draft: StoreDraft, id?: string): Promise<StoreRecord> {
-    await wait(520);
-    await ensureStateHydrated();
-    const record: StoreRecord = {
-      ...draft,
-      id: id ?? `store-${Date.now()}`,
-      status: id ? state.stores.find((item) => item.id === id)?.status ?? "운영 중" : "운영 중",
-      updatedAt: today(),
-    };
-    state.stores = id
-      ? state.stores.map((item) => (item.id === id ? record : item))
-      : [...state.stores, record];
-    await persistState();
-    return structuredClone(record);
-  },
-
-  async closeStores(ids: string[]): Promise<StoreRecord[]> {
-    await wait(520);
-    await ensureStateHydrated();
-    const uniqueIds = [...new Set(ids)];
-    if (uniqueIds.length === 0) return [];
-    const targets = uniqueIds.map((id) => {
-      const current = state.stores.find((item) => item.id === id);
-      if (!current || current.status !== "운영 중") throw new Error("폐점 처리할 수 없는 부스가 포함되어 있습니다.");
-      return current;
-    });
-    const records = targets.map((store) => ({ ...store, status: "폐점" as const, updatedAt: today() }));
-    const updated = new Map(records.map((record) => [record.id, record]));
-    state.stores = state.stores.map((item) => updated.get(item.id) ?? item);
-    await persistState();
-    return structuredClone(records);
-  },
-
-  async findSimilarBrands(name: string, excludeId?: string): Promise<BrandRecord[]> {
-    await wait(220);
-    await ensureStateHydrated();
-    const normalized = name.trim().toLocaleLowerCase();
-    if (normalized.length < 2) return [];
-    return structuredClone(state.brands.filter((brand) =>
-      brand.id !== excludeId && brand.name.toLocaleLowerCase().includes(normalized),
-    ));
-  },
-
-  async saveBrand(draft: BrandDraft, id?: string): Promise<BrandRecord> {
-    await wait(480);
-    await ensureStateHydrated();
-    const record: BrandRecord = {
-      ...draft,
-      id: id ?? `brand-${Date.now()}`,
-      updatedAt: today(),
-    };
-    state.brands = id
-      ? state.brands.map((item) => (item.id === id ? record : item))
-      : [...state.brands, record];
-    await persistState();
-    return structuredClone(record);
-  },
-
   async saveDictionary(draft: DictionaryDraft, id?: string): Promise<DictionaryRecord> {
     await wait(420);
     await ensureStateHydrated();
@@ -321,29 +226,6 @@ export const mockAdminAdapter: AdminAdapter = {
       : [record, ...state.dictionaries];
     await persistState();
     return structuredClone(record);
-  },
-
-  async uploadPoses(input: PoseUploadInput[]): Promise<PoseRecord[]> {
-    await wait(620);
-    await ensureStateHydrated();
-    const createdAt = new Intl.DateTimeFormat("ko-KR", {
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hour12: false,
-    }).format(new Date());
-    const records = await Promise.all(input.map(async ({ file, peopleCount }, index) => ({
-      id: `pose-${Date.now()}-${index}`,
-      imageUrl: await readImage(file),
-      originalFileName: file.name,
-      peopleCount,
-      createdAt,
-    })));
-    state.poses = [...records, ...state.poses];
-    await persistState();
-    return structuredClone(records);
   },
 
   async refreshAnalytics(): Promise<AnalyticsRefreshResult> {

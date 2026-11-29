@@ -42,7 +42,7 @@ test("server-renders the Neki Admin operations shell and loading state", async (
 });
 
 test("keeps the Neki design foundation and API adapter boundary explicit", async () => {
-  const [page, adminApp, adapterEntry, apiAdapter, amplitudeRoute, dashboardRoute, amplitudeClient, metricsServer, dashboardServer, adminApiProxy, mockAdapter, mockData, types, css, layout, packageJson, mockAnalytics, nextConfig, dockerfile] = await Promise.all([
+  const [page, adminApp, adapterEntry, apiAdapter, amplitudeRoute, dashboardRoute, amplitudeClient, metricsServer, dashboardServer, mockAdapter, mockData, types, css, layout, packageJson, mockAnalytics, nextConfig, dockerfile] = await Promise.all([
     readFile(new URL("../app/page.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/AdminApp.tsx", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/admin-adapter.ts", import.meta.url), "utf8"),
@@ -52,7 +52,6 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
     readFile(new URL("../app/api/amplitude/amplitude-client.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/amplitude/metrics/amplitude-metrics-server.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/api/amplitude/dashboard/amplitude-dashboard-server.ts", import.meta.url), "utf8"),
-    readFile(new URL("../app/api/admin-api/admin-api-proxy.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/mock-admin-adapter.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/mock-admin-data.ts", import.meta.url), "utf8"),
     readFile(new URL("../app/admin/types.ts", import.meta.url), "utf8"),
@@ -94,20 +93,6 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(adminApp, /record\.status === "예약 대기"/);
   assert.match(adminApp, /record\.status === "발송 완료" \|\| record\.status === "발송 실패"/);
   assert.match(adminApp, /key: "scheduled"[\s\S]*key: "history"/);
-  const storeScreen = adminApp.slice(adminApp.indexOf("function StoreScreen"), adminApp.indexOf("const toBrandDraft"));
-  const storeColumns = storeScreen.slice(storeScreen.indexOf("const columns:"), storeScreen.indexOf("const closeRowSelection:"));
-  assert.match(storeScreen, /const \[closeMode, setCloseMode\] = useState\(false\)/);
-  assert.match(storeScreen, /const \[selectedStoreIds, setSelectedStoreIds\] = useState<string\[\]>\(\[\]\)/);
-  assert.match(storeScreen, />폐점하기<\/Button>/);
-  assert.match(storeScreen, /rowSelection=\{closeMode \? closeRowSelection : undefined\}/);
-  assert.match(storeScreen, /const closeRowSelection:[\s\S]*selectedRowKeys: selectedStoreIds[\s\S]*getCheckboxProps:[\s\S]*record\.status !== "운영 중"/);
-  assert.match(storeScreen, /adminAdapter\.closeStores\(selectedStores\.map\(\(store\) => store\.id\)\)/);
-  assert.match(storeScreen, /선택한 \$\{selectedStores\.length\}개 부스를 폐점 처리할까요/);
-  assert.match(storeScreen, /선택한 부스 폐점/);
-  assert.doesNotMatch(storeColumns, /setCloseTarget|>폐점<\/Button>/);
-  assert.doesNotMatch(storeScreen, /closeTarget|setCloseTarget|key="shutdown"/);
-  assert.match(adminApp, /Android QR 지원/);
-  assert.match(adminApp, /iOS QR 지원/);
   assert.match(adminApp, /brands: \{ title: "브랜드 관리" \}/);
   assert.match(adminApp, /key: "brands", label: "브랜드 관리"/);
   assert.match(adminApp, /dictionary: \{ title: "사전 관리" \}/);
@@ -209,9 +194,6 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(metricsServer, /fetchEventMetric\(input, "uniques"\)/);
   assert.match(dashboardServer, /loadAmplitudeUsers/);
   assert.doesNotMatch(`${amplitudeRoute}\n${dashboardRoute}\n${amplitudeClient}\n${metricsServer}\n${dashboardServer}`, /sqlite|cloudflare:workers|D1Database/i);
-  assert.match(adminApiProxy, /REQUEST_TIMEOUT_MS = 20_000/);
-  assert.match(adminApiProxy, /admin_api_not_configured/);
-  assert.match(adminApiProxy, /cache: "no-store"/);
   assert.match(nextConfig, /output: "standalone"/);
   assert.match(dockerfile, /\.next\/standalone/);
   assert.match(adminApp, /function QrParsingScreen/);
@@ -219,51 +201,17 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(adminApp, /WebView 진입 즉시/);
   assert.match(adminApp, /onOpenQrParsing/);
   assert.match(adminApp, /view === "analytics" && <AnalyticsScreen events=\{data\.analyticsEvents\} metrics=\{analytics\.metrics\}/);
-  assert.match(adminApp, /view === "qr-parsing" && <QrParsingScreen onBack=\{\(\) => navigate\("brands"\)\}/);
-  assert.match(adminApp, /type BrandQrFilter = "supported" \| "unsupported"/);
-  assert.match(adminApp, /type BrandMapFilter = "visible" \| "hidden"/);
-  const brandScreen = adminApp.slice(adminApp.indexOf("function BrandScreen"), adminApp.indexOf("const EMPTY_DICTIONARY_DRAFT"));
-  const dictionaryScreen = adminApp.slice(adminApp.indexOf("function DictionaryScreen"), adminApp.indexOf("type PoseFilter"));
-  const poseScreen = adminApp.slice(adminApp.indexOf("function PoseScreen"), adminApp.indexOf("function AdminWorkspace"));
-  assert.equal(brandScreen.match(/<Checkbox\.Group\b/g)?.length, 2);
-  assert.match(brandScreen, /<Checkbox\.Group<BrandQrFilter>[\s\S]*name="brand-qr-filter"[\s\S]*value=\{qrFilters\}[\s\S]*aria-label="QR 지원 필터"/);
-  assert.match(brandScreen, /<Checkbox\.Group<BrandMapFilter>[\s\S]*name="brand-map-filter"[\s\S]*value=\{mapFilters\}[\s\S]*aria-label="지도 표시 필터"/);
-  assert.match(brandScreen, /const qrSupported = brand\.androidQrSupported \|\| brand\.iosQrSupported/);
-  assert.match(brandScreen, /const matchesQr = qrFilters\.length === 0[\s\S]*qrFilters\.includes\("supported"\) && qrSupported[\s\S]*qrFilters\.includes\("unsupported"\) && !qrSupported/);
-  assert.match(brandScreen, /const matchesMap = mapFilters\.length === 0[\s\S]*mapFilters\.includes\("visible"\) && brand\.mapVisible[\s\S]*mapFilters\.includes\("hidden"\) && !brand\.mapVisible/);
-  assert.match(brandScreen, /return matchesQuery && matchesQr && matchesMap/);
-  assert.match(brandScreen, /const brandFiltersActive = Boolean\(qrFilters\.length \|\| mapFilters\.length\)/);
-  assert.match(brandScreen, /const filtersActive = Boolean\(query \|\| brandFiltersActive\)/);
-  assert.match(brandScreen, /const resetBrandFilters = \(\) => \{ setQrFilters\(\[\]\); setMapFilters\(\[\]\); setPage\(1\); \}/);
-  assert.match(brandScreen, /const resetAllFilters = \(\) => \{ setQuery\(""\); resetBrandFilters\(\); \}/);
-  assert.match(brandScreen, /normalizeDictionaryTerm\(term\)\.includes\(normalizedQuery\)/);
-  assert.doesNotMatch(brandScreen, /<Segmented|BrandFilterMode|filterMode|setFilterMode|brand-view-filter|Grid\.useBreakpoint|<Select\b|supportStatus|qrOnly|mapOnly/);
+  assert.match(adminApp, /view === "qr-parsing" \? <QrParsingScreen onBack=\{\(\) => navigate\("brands"\)\} \/>/);
+  assert.match(adminApp, /from "\.\/features\/brands"/);
+  assert.match(adminApp, /from "\.\/features\/poses"/);
+  assert.match(adminApp, /from "\.\/features\/manual-booths"/);
+  assert.match(adminApp, /view === "stores" \? <ManualBoothScreen \/>/);
+  assert.match(adminApp, /view === "brands" \? <BrandScreen onOpenQrParsing=\{\(\) => navigate\("qr-parsing"\)\} \/>/);
+  assert.match(adminApp, /view === "poses" \? <PoseScreen \/>/);
+  assert.doesNotMatch(adminApp, /function (StoreScreen|StoreEditor|BrandScreen|PoseScreen)\b|data\.(stores|brands|poses)/);
+  const dictionaryScreen = adminApp.slice(adminApp.indexOf("function DictionaryScreen"), adminApp.indexOf("function AdminWorkspace"));
   assert.doesNotMatch(adminApp, /빠른 실행|운영 알림|commandOpen|commandQuery|commandItems/);
-  assert.match(brandScreen, /icon=\{<PlusOutlined \/>\}[\s\S]*onClick=\{openCreate\}>브랜드 추가/);
-  assert.match(brandScreen, /setEditing\("new"\)[\s\S]*setDraft\(\{ \.\.\.EMPTY_BRAND_DRAFT \}\)/);
-  assert.match(brandScreen, /adminAdapter\.saveBrand\(draft, creating \? undefined : editing\.id\)/);
-  assert.match(brandScreen, /creating \? \[record, \.\.\.current\] : current\.map/);
   assert.doesNotMatch(adminApp, /API 연동 단계|프로토타입에서는|목 데이터가 초기화|참고 화면의|운영 시스템 정상|발송 전 체크리스트|Discord 운영 기록|두 지원 항목은 서로 독립적/);
-  assert.match(brandScreen, /editing === "new" \? "브랜드 추가" : "브랜드 정보 수정"/);
-  assert.match(brandScreen, /value: "supported" as const/);
-  assert.match(brandScreen, /value: "unsupported" as const/);
-  assert.match(brandScreen, /value: "visible" as const/);
-  assert.match(brandScreen, /value: "hidden" as const/);
-  assert.match(adminApp, /function BrandBooleanMark[\s\S]*value \? "O" : "X"/);
-  assert.match(brandScreen, /title: "Android QR"[\s\S]*<BrandBooleanMark value=\{record\.androidQrSupported\}/);
-  assert.match(brandScreen, /title: "iOS QR"[\s\S]*<BrandBooleanMark value=\{record\.iosQrSupported\}/);
-  assert.match(brandScreen, /title: "지도 표시"[\s\S]*<BrandBooleanMark value=\{record\.mapVisible\}/);
-  assert.match(brandScreen, /checkedChildren="O" unCheckedChildren="X" aria-label="Android QR 지원 여부"/);
-  assert.match(brandScreen, /checkedChildren="O" unCheckedChildren="X" aria-label="iOS QR 지원 여부"/);
-  assert.match(brandScreen, /checkedChildren="O" unCheckedChildren="X" aria-label="지도 표시 여부"/);
-  assert.match(brandScreen, /icon=\{<ReloadOutlined \/>\}[\s\S]*className=\{`brand-filter-reset \$\{brandFiltersActive \? "" : "is-placeholder"\}`\}[\s\S]*disabled=\{!brandFiltersActive\}[\s\S]*>초기화<\/Button>/);
-  assert.match(adminApp, /포즈 업로드/);
-  assert.match(adminApp, /포즈 인원수 필터/);
-  assert.match(poseScreen, /<Segmented<PoseFilter>[\s\S]*name="pose-people-filter"/);
-  assert.match(poseScreen, /value=\{filter\}/);
-  assert.match(poseScreen, /options=\{filterItems\.map\(\(item\) => \(\{/);
-  assert.match(poseScreen, /onChange=\{setFilter\}/);
-  assert.doesNotMatch(poseScreen, /className="pose-filter-button"|aria-pressed=/);
   assert.match(adminApp, /import koKR from "antd\/locale\/ko_KR"/);
   assert.match(adminApp, /<ConfigProvider locale=\{koKR\} theme=\{\{/);
   const segmentedTheme = adminApp.slice(adminApp.indexOf("Segmented: {"), adminApp.indexOf("Table: {", adminApp.indexOf("Segmented: {")));
@@ -271,11 +219,6 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
     assert.match(segmentedTheme, new RegExp(`\\b${token}:`));
   }
   assert.doesNotMatch(adminApp, /BrandSupportStatus|supportSummary|support-tag|title: "지원 현황"/);
-  assert.match(brandScreen, /title: "최근 수정일"[\s\S]*responsive: \["lg"\]/);
-  assert.match(brandScreen, /pagination=\{\{ current: page, pageSize: 30, responsive: true, showLessItems: true, showSizeChanger: false,[\s\S]*onChange: setPage \}\}/);
-  assert.match(storeScreen, /pageSize: 30/);
-  assert.match(storeScreen, /aria-label="시·도 필터"/);
-  assert.match(storeScreen, /aria-label="시·군·구 필터"/);
   assert.match(dictionaryScreen, /label="원 단어"/);
   assert.match(dictionaryScreen, /label="허용 단어"/);
   assert.match(dictionaryScreen, /placeholder="원 단어 또는 허용 단어 검색"/);
@@ -283,11 +226,8 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(dictionaryScreen, /adminAdapter\.saveDictionary\(\{ canonicalTerm, allowedTerms \}/);
   assert.match(dictionaryScreen, /pageSize: 30/);
   assert.doesNotMatch(dictionaryScreen, /검색 정규화|인샹네컷.*인생네컷으로 연결/);
-  assert.match(types, /sido: string/);
-  assert.match(types, /sigungu: string/);
   assert.match(types, /dictionaries: DictionaryRecord\[\]/);
   assert.match(types, /saveDictionary\(draft: DictionaryDraft/);
-  assert.match(mockData, /sido: "서울특별시", sigungu: "강남구"/);
   assert.match(mockData, /canonicalTerm: "인생네컷"[\s\S]*인샹네컷/);
   assert.match(mockAdapter, /async saveDictionary\(draft: DictionaryDraft/);
   assert.match(adminApp, /from "\.\/admin-adapter"/);
@@ -295,30 +235,19 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(mockAdapter, /Prototype records are stored per browser/);
   assert.match(mockAdapter, /ensureStateHydrated/);
   assert.match(localStorageSource, /neki-admin:prototype-snapshot:v1/);
-  assert.match(localStorageSource, /indexedDB/);
+  assert.doesNotMatch(localStorageSource, /indexedDB/);
   assert.match(mockData, /notification-240710-12/);
   assert.match(mockData, /nickname: "네컷요정"/);
   assert.match(mockAdapter, /async searchNotificationRecipients\(query: string\)/);
   assert.match(mockAdapter, /draft\.audience === "selected"/);
-  assert.match(mockData, /store-12/);
-  assert.match(mockData, /brand-12/);
-  assert.match(mockData, /pose-4-a/);
   assert.match(types, /export interface AdminAdapter/);
   assert.match(types, /export type AnalyticsEventRecord/);
   assert.match(types, /analyticsEvents: AnalyticsEventRecord\[\]/);
-  assert.match(types, /searchAddresses/);
   assert.match(types, /searchNotificationRecipients/);
   assert.match(types, /selectedRecipients: NotificationRecipient\[\]/);
-  assert.match(types, /findSimilarStores/);
-  assert.match(types, /closeStores\(ids: string\[\]\): Promise<StoreRecord\[\]>/);
-  assert.match(types, /findSimilarBrands/);
-  assert.match(types, /uploadPoses/);
-  assert.match(mockAdapter, /async closeStores\(ids: string\[\]\): Promise<StoreRecord\[\]>/);
-  assert.match(mockAdapter, /const targets = uniqueIds\.map[\s\S]*const records = targets\.map[\s\S]*state\.stores = state\.stores\.map/);
   assert.equal([...mockData.matchAll(/id: "notification-/g)].length, 12);
-  assert.equal([...mockData.matchAll(/id: "store-/g)].length, 12);
-  assert.equal([...mockData.matchAll(/id: "brand-/g)].length, 17);
-  assert.equal([...mockData.matchAll(/id: "pose-/g)].length, 8);
+  assert.doesNotMatch(types, /searchAddresses|findSimilarStores|saveStore|closeStores|findSimilarBrands|saveBrand|uploadPoses|StoreRecord|BrandRecord|PoseRecord/);
+  assert.doesNotMatch(mockData, /id: "(store|brand|pose)-/);
   assert.equal([...mockAnalytics.matchAll(/event\("/g)].length, 31);
   assert.match(mockAnalytics, /platform: "Android", trigger/);
   assert.match(mockAnalytics, /export const mockQrParsingRules/);
@@ -326,22 +255,6 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(mockAnalytics, /다운로드 안내 후 WebView/);
   assert.match(mockAnalytics, /android-download-photogray/);
   assert.match(mockAnalytics, /ios-native-aura/);
-  const brandSupportRows = [...mockData.matchAll(/name: "([^"]+)", androidQrSupported: (true|false), iosQrSupported: (true|false), mapVisible: (true|false)/g)];
-  const androidQrSupportedBrands = brandSupportRows
-    .filter(([, , supported]) => supported === "true")
-    .map(([, name]) => name);
-  assert.deepEqual(androidQrSupportedBrands, ["인생네컷", "포토이즘", "포토그레이", "하루필름", "포토시그니처", "모노맨션"]);
-  const iosQrSupportedBrands = brandSupportRows
-    .filter(([, , , supported]) => supported === "true")
-    .map(([, name]) => name);
-  assert.deepEqual(iosQrSupportedBrands, ["인생네컷", "포토이즘", "포토그레이", "하루필름", "포토시그니처", "모노맨션", "아우라픽"]);
-  const mapVisibleBrands = brandSupportRows
-    .filter(([, , , , visible]) => visible === "true")
-    .map(([, name]) => name);
-  assert.deepEqual(
-    new Set(mapVisibleBrands),
-    new Set(["포토이즘", "인생네컷", "포토그레이", "포토시그니처", "하루필름", "플랜비 스튜디오", "돈룩업", "모노맨션", "포토랩플러스", "픽닷", "비룸 스튜디오"]),
-  );
   assert.doesNotMatch(adminApp, /mock-admin-adapter/);
   assert.doesNotMatch(adminApp, /ADDRESS_OPTIONS/);
   assert.doesNotMatch(mockAdapter, /fetch\(|axios|XMLHttpRequest/);
@@ -353,7 +266,6 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(css, /\.brand-filter-row \{[^}]*grid-template-columns: 96px minmax\(0, 1fr\)/);
   assert.match(css, /\.brand-boolean-mark\.is-yes/);
   assert.match(css, /\.brand-boolean-mark\.is-no/);
-  assert.match(css, /\.store-selection-bar \{[^}]*min-height: 52px/);
   assert.match(css, /\.pose-filter-segmented \{[^}]*min-width: 540px/);
   assert.match(css, /\.analytics-intro-card/);
   assert.match(css, /\.analytics-summary-grid/);
@@ -370,8 +282,8 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
 
   await assert.rejects(access(new URL("../app/_sites-preview", import.meta.url)));
   await access(new URL("public/og.png", templateRoot));
-  await access(new URL("public/poses/pose-1-a.jpg", templateRoot));
-  await access(new URL("public/poses/pose-4-b.jpg", templateRoot));
+  await assert.rejects(access(new URL("public/poses", templateRoot)));
+  await assert.rejects(access(new URL("../app/api/admin-api", import.meta.url)));
 });
 
 test("keeps dashboard metrics date-driven, platform-aware, and isolated behind the adapter", async () => {
@@ -475,7 +387,6 @@ test("supports deterministic success, empty, and error fixtures", async () => {
   assert.match(adminApp, /stateParam === "empty" \|\| stateParam === "error"/);
   assert.match(adapter, /mode === "error"/);
   assert.match(adapter, /mode === "empty"/);
-  assert.match(adapter, /poses: \[\]/);
+  assert.match(adapter, /dictionaries: \[\]/);
   assert.match(adminApp, /운영 데이터를 불러오지 못했습니다/);
-  assert.match(adminApp, /검색 조건에 맞는 부스가 없습니다/);
 });
