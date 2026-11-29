@@ -1,17 +1,48 @@
 import { spawn } from "node:child_process";
+import { createServer as createHttpServer } from "node:http";
 import { createServer } from "node:net";
 import { fileURLToPath } from "node:url";
-import { sessionCookie, TEST_ADMIN_EMAIL, TEST_AUTH_SECRET } from "./auth-test-helper.mjs";
 
 const projectRoot = fileURLToPath(new URL("../", import.meta.url));
-const sessions = new Map();
+const sessions = new Set();
+
+export const TEST_ADMIN_COOKIE = "ADMINSESSION=test-admin";
+export const TEST_PENDING_COOKIE = "ADMINSESSION=test-pending";
+export const TEST_BROKEN_COOKIE = "ADMINSESSION=test-broken";
+export const TEST_ADMIN_USER = { userId: 1, email: "admin@neki.example", name: "테스트 운영자" };
 
 export async function fetchWithTestSession(input, init = {}) {
   const headers = new Headers(init.headers);
-  const cookie = sessions.get(new URL(input).origin);
-  if (cookie && !headers.has("cookie")) headers.set("cookie", cookie);
+  if (sessions.has(new URL(input).origin) && !headers.has("cookie")) headers.set("cookie", TEST_ADMIN_COOKIE);
   return fetch(input, { ...init, headers });
 }
+
+const send = (response, status, body, headers = {}) => {
+  response.writeHead(status, { "content-type": "application/json", ...headers });
+  response.end(JSON.stringify(body));
+};
+
+// Spring apps/admin·apps/api 를 흉내 내는 가짜 서버. 세션 판정은 ADMINSESSION 쿠키 값으로만 한다.
+const startFakeAdminApi = () => new Promise((resolve) => {
+  const server = createHttpServer(async (request, response) => {
+    const chunks = [];
+    for await (const chunk of request) chunks.push(chunk);
+    const cookie = request.headers.cookie ?? "";
+    const url = new URL(request.url, "http://fake");
+    if (url.pathname === "/admin/auth/me") {
+      if (cookie.includes(TEST_ADMIN_COOKIE)) return send(response, 200, { resultCode: "SUCCESS", message: "ok", data: { ...TEST_ADMIN_USER, admin: true } });
+      if (cookie.includes(TEST_PENDING_COOKIE)) return send(response, 200, { resultCode: "SUCCESS", message: "ok", data: { userId: 2, email: "pending@neki.example", name: "승인 대기자", admin: false } });
+      if (cookie.includes(TEST_BROKEN_COOKIE)) return send(response, 500, { resultCode: "ERROR", message: "boom" });
+      return send(response, 401, { resultCode: "UNAUTHORIZED", message: "로그인이 필요합니다." });
+    }
+    if (url.pathname === "/admin/login/oauth2/code/google") {
+      response.writeHead(302, { location: "/", "set-cookie": ["ADMINSESSION=rotated; Path=/; HttpOnly; SameSite=Lax", "OAUTH_STATE=; Max-Age=0; Path=/"] });
+      return response.end();
+    }
+    send(response, 200, { method: request.method, url: request.url, cookie, body: Buffer.concat(chunks).toString() });
+  });
+  server.listen(0, "127.0.0.1", () => resolve(server));
+});
 
 const getFreePort = () => new Promise((resolve, reject) => {
   const server = createServer();
@@ -42,8 +73,9 @@ const waitForReady = async (baseUrl, child, readLogs) => {
 };
 
 export const startTestServer = async (environment = {}) => {
-  const port = await getFreePort();
+  const [port, fakeApi] = await Promise.all([getFreePort(), startFakeAdminApi()]);
   const baseUrl = `http://127.0.0.1:${port}`;
+  const fakeApiUrl = `http://127.0.0.1:${fakeApi.address().port}`;
   const logs = [];
   const child = spawn(process.execPath, [".next/standalone/server.js"], {
     cwd: projectRoot,
@@ -51,28 +83,32 @@ export const startTestServer = async (environment = {}) => {
       ...process.env,
       HOSTNAME: "127.0.0.1",
       PORT: String(port),
-      BETTER_AUTH_URL: baseUrl,
-      BETTER_AUTH_SECRET: TEST_AUTH_SECRET,
-      GOOGLE_CLIENT_ID: "test-google-client",
-      GOOGLE_CLIENT_SECRET: "test-google-secret",
-      ADMIN_ALLOWED_EMAILS: TEST_ADMIN_EMAIL,
       ADMIN_AUTH_ENABLED: "true",
+      NEKI_ADMIN_API_BASE_URL: fakeApiUrl,
+      NEKI_API_BASE_URL: fakeApiUrl,
       ...environment,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
   child.stdout.on("data", (chunk) => logs.push(chunk.toString()));
   child.stderr.on("data", (chunk) => logs.push(chunk.toString()));
+  const closeFakeApi = () => { fakeApi.close(); fakeApi.closeAllConnections(); };
 
-  await waitForReady(baseUrl, child, () => logs.join(""));
-  const cookie = await sessionCookie({ secret: environment.BETTER_AUTH_SECRET || TEST_AUTH_SECRET });
-  sessions.set(baseUrl, cookie);
+  try {
+    await waitForReady(baseUrl, child, () => logs.join(""));
+  } catch (error) {
+    child.kill("SIGKILL");
+    closeFakeApi();
+    throw error;
+  }
+  sessions.add(baseUrl);
 
   return {
     baseUrl,
-    cookie,
+    cookie: TEST_ADMIN_COOKIE,
     async stop() {
       sessions.delete(baseUrl);
+      closeFakeApi();
       if (child.exitCode !== null) return;
       child.kill("SIGTERM");
       await Promise.race([

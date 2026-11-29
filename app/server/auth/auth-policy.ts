@@ -1,31 +1,14 @@
-export const SESSION_SECONDS = 8 * 60 * 60;
-export const SESSION_VERSION = "neki-admin-v1";
-export const COOKIE_PREFIX = "neki-admin";
-
 // Google login is temporarily opt-in in both local and deployed environments.
 export function isAdminAuthEnabled(value = process.env.ADMIN_AUTH_ENABLED): boolean {
   return value === "true";
 }
 
-export function allowedEmails(value = process.env.ADMIN_ALLOWED_EMAILS ?? ""): Set<string> {
-  return new Set(value.split(",").map((email) => email.trim().toLowerCase()).filter((email) => /^[^\s@*,]+@[^\s@*,]+\.[^\s@*,]+$/.test(email)));
-}
-
-export function isAllowedIdentity(user: { email?: unknown; emailVerified?: unknown }, emails = allowedEmails()): boolean {
-  return user.emailVerified === true && typeof user.email === "string" && emails.has(user.email.trim().toLowerCase());
-}
-
-export function authSettings() {
-  const baseURL = process.env.BETTER_AUTH_URL?.trim();
-  const secret = process.env.BETTER_AUTH_SECRET?.trim();
-  const clientId = process.env.GOOGLE_CLIENT_ID?.trim();
-  const clientSecret = process.env.GOOGLE_CLIENT_SECRET?.trim();
-  if (!baseURL || !secret || secret.length < 32 || !clientId || !clientSecret) return null;
+// 내부 서비스 주소(NEKI_ADMIN_API_BASE_URL, NEKI_API_BASE_URL)는 http(s) origin 으로만 쓴다.
+export function serviceOrigin(value: unknown): string | null {
+  if (typeof value !== "string") return null;
   try {
-    const url = new URL(baseURL);
-    const local = url.hostname === "localhost" || url.hostname === "127.0.0.1" || url.hostname === "[::1]";
-    if (url.username || url.password || url.pathname !== "/" || url.search || url.hash || (url.protocol !== "https:" && !(local && url.protocol === "http:"))) return null;
-    return { baseURL: url.origin, secret, clientId, clientSecret, secure: url.protocol === "https:" };
+    const url = new URL(value.trim());
+    return url.protocol === "http:" || url.protocol === "https:" ? url.origin : null;
   } catch { return null; }
 }
 

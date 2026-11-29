@@ -229,7 +229,7 @@ export type BrandNewsResponse = {
   stale: boolean;
 };
 
-export type AdminUser = { name: string; email: string; expiresAt: string };
+export type AdminUser = { name: string; email: string };
 
 export type InstagramMetricValue = number | null;
 
