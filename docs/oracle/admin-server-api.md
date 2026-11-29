@@ -46,7 +46,7 @@
 | id | 종류 | 판정 |
 |---|---|---|
 | O-P-1 | auto | `grep -rc '"/admin/pose' app/admin/features/poses \| awk -F: '{s+=$2} END {print (s>0)}'` = 1 |
-| O-P-2 | auto | `node --test tests/poses-*.test.mjs` 통과 (relation 은 TWO 에만, sourceKey 형식 검사, 업로드 요청 매핑) |
+| O-P-2 | auto | `node --test tests/poses-*.test.mjs` 통과 (relation 은 TWO 에만, 업로드 요청 매핑. sourceKey 는 PM 일괄 적재용 원본 키라 수동 업로드는 보내지 않음) |
 | O-P-3 | manual | 포즈 관리 → 인원·관계 필터와 페이지 이동이 서버 데이터로 동작, 이미지 표시 |
 | O-P-4 | manual | WebP 여러 장 업로드(인원·관계·메모) → 목록 반영. 이미지 교체·삭제 반영 |
 
