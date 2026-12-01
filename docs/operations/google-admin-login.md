@@ -63,7 +63,7 @@ sequenceDiagram
 3. 어드민 웹 Secret 의 `ADMIN_AUTH_ENABLED` 를 `true` 로 바꾸고 모든 파드를 재시작합니다.
 4. ADMIN 계정 로그인, ADMIN 이 없는 계정의 승인 대기, 로그아웃 후 `/admin/auth/me` 401 을 확인합니다.
 
-`ADMIN_AUTH_ENABLED=true` 인데 admin API 가 응답하지 않으면 관리자 화면 전체가 막힙니다. 되돌릴 때는 `false` 로 바꾸고 재시작하면 지표·Instagram·브랜드 소식 화면은 게이트 없이 열립니다. 이때 게이트가 없는 공개 관리자이므로 URL 을 아는 누구나 지표 API 를 조회할 수 있다는 점을 고려해야 합니다.
+`ADMIN_AUTH_ENABLED=true` 인데 admin API 가 응답하지 않으면 관리자 화면 전체가 막힙니다. 되돌릴 때는 `false` 로 바꾸고 재시작하면 지표·Instagram 화면은 게이트 없이 열립니다. 이때 게이트가 없는 공개 관리자이므로 URL 을 아는 누구나 지표 API 를 조회할 수 있다는 점을 고려해야 합니다.
 
 ## 검증
 

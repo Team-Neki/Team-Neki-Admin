@@ -13,7 +13,6 @@
 - 지표 탭에서 Amplitude 이벤트 31개를 기능 영역·페이지·파라미터별 조회
 - Instagram API 기반 현재 팔로워·기간별 도달/좋아요/조회수·일별 도달·전체 게시물 누적 성과 조회. 공유 JSON 저장, 신규 게시물 새로고침, 피드 상세·캐러셀·현재 스토리를 지원합니다. [연동·저장·운영 설정](docs/operations/instagram-metrics.md)
 - 브랜드 관리에서 Android·iOS QR 파싱 로직과 이미지 획득 규칙 조회
-- 브랜드 소식 목록·브랜드/검색 필터·수집 상태 조회. 수집은 GitHub Actions, 공유 데이터는 `data/brand-news` 브랜치에서 관리하며 [운영 절차](docs/operations/brand-news-collection.md)를 따릅니다.
 - 조회 로딩·빈 화면·오류·재시도와 작업 성공·실패 상태
 - Figma 기반 컬러, Pretendard 타이포, 8/12/20/999px 반경 토큰
 - 반응형 레이아웃
