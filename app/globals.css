@@ -416,13 +416,7 @@ button { -webkit-tap-highlight-color: transparent; }
 .pose-total-copy { flex: 0 0 auto; color: var(--gray-500) !important; font-size: 13px; }
 .pose-total-copy strong { color: var(--gray-900); font-size: 18px; }
 
-.pose-filter-rail {
-  margin: 22px -4px 24px;
-  padding: 4px;
-  overflow-x: auto;
-}
-.pose-filter-segmented { width: 100%; min-width: 540px; }
-.pose-filter-segment-item { min-width: 100px; }
+.pose-filter-rail { margin: 22px 0 24px; }
 
 .pose-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 16px; }
 .pose-card { min-width: 0; overflow: hidden; border: 1px solid var(--gray-75); border-radius: 14px; background: white; transition: border-color .18s ease, box-shadow .18s ease, transform .18s ease; }

@@ -1,6 +1,6 @@
 "use client";
 
-import { App, Button, Card, Empty, Flex, Image, Pagination, Segmented, Spin, Tag, Typography, Upload } from "antd";
+import { App, Button, Card, Empty, Flex, Image, Pagination, Select, Spin, Tag, Typography, Upload } from "antd";
 import { useState } from "react";
 import { adminImageUrl } from "../../../shared/api/admin-api-client";
 import { ADMIN_IMAGE_CONTENT_TYPE } from "../../../shared/api/media-upload";
@@ -62,23 +62,19 @@ export function PoseScreen() {
           <Text className="pose-total-copy"><strong>{data?.totalCount ?? 0}</strong>개</Text>
         </div>
 
-        <Flex vertical align="flex-start" gap={8} className="pose-filter-rail">
-          <Segmented<HeadCountFilter>
-            block
-            className="pose-filter-segmented"
-            classNames={{ item: "pose-filter-segment-item" }}
-            name="pose-head-count-filter"
-            size="large"
+        <Flex wrap gap={8} className="pose-filter-rail">
+          <Select<HeadCountFilter>
             value={filter.headCount}
             aria-label="포즈 인원수 필터"
-            options={[{ value: "all", label: "전체" }, ...HEAD_COUNTS.map((value) => ({ value, label: headCountLabel[value] }))]}
+            style={{ width: 160 }}
+            options={[{ value: "all", label: "전체 인원" }, ...HEAD_COUNTS.map((value) => ({ value, label: headCountLabel[value] }))]}
             onChange={(headCount) => setFilter({ ...filter, headCount, relation: allowsRelation(headCount) ? filter.relation : "all", page: 1 })}
           />
-          <Segmented<Relation | "all">
-            name="pose-relation-filter"
+          <Select<Relation | "all">
             value={filter.relation}
             disabled={!allowsRelation(filter.headCount)}
             aria-label="포즈 관계 필터"
+            style={{ width: 160 }}
             options={[{ value: "all", label: "전체 관계" }, ...RELATIONS.map((value) => ({ value, label: relationLabel[value] }))]}
             onChange={(relation) => setFilter({ ...filter, relation, page: 1 })}
           />
