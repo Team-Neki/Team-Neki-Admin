@@ -8,8 +8,9 @@ import { useState } from "react";
 import { adminImageUrl } from "../../../shared/api/admin-api-client";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { AdminPageHeader } from "../../../shared/ui/AdminPageHeader";
+import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import { deleteBrand, type BrandInfo } from "../api/brand-api";
-import { BRAND_PAGE_SIZE, toBrandListParams, type BrandMapFilter, type BrandQrFilter } from "../model/brand-form";
+import { toBrandListParams, type BrandMapFilter, type BrandQrFilter } from "../model/brand-form";
 import { useBrandList } from "../model/useBrandList";
 import { BrandEditorModal } from "./BrandEditorModal";
 
@@ -33,14 +34,15 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
   const [keyword, setKeyword] = useState("");
   const [qrFilters, setQrFilters] = useState<BrandQrFilter[]>([]);
   const [mapFilters, setMapFilters] = useState<BrandMapFilter[]>([]);
-  const [page, setPage] = useState(1);
+  const [paging, setPaging] = useState(FIRST_PAGE);
+  const firstPage = () => setPaging((current) => ({ ...current, page: 1 }));
   const [editing, setEditing] = useState<BrandInfo | "new">();
-  const { data, error, loading, reload } = useBrandList(toBrandListParams({ keyword, qrFilters, mapFilters, page }));
+  const { data, error, loading, reload } = useBrandList(toBrandListParams({ keyword, qrFilters, mapFilters, ...paging }));
   // 검색 API 는 QR·지도 필터를 받지 않으므로 검색 중에는 필터를 잠근다.
   const searching = Boolean(keyword.trim());
   const filtersActive = Boolean(qrFilters.length || mapFilters.length);
 
-  const resetFilters = () => { setQrFilters([]); setMapFilters([]); setPage(1); };
+  const resetFilters = () => { setQrFilters([]); setMapFilters([]); firstPage(); };
   const confirmDelete = (brand: BrandInfo) => modal.confirm({
     title: `${brand.name} 브랜드를 삭제할까요?`,
     okText: "삭제",
@@ -51,7 +53,7 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
         await deleteBrand(brand.id);
         message.success("브랜드를 삭제했습니다.");
         // 페이지의 마지막 행을 지우면 앞 페이지로 간다. 페이지가 바뀌면 목록을 다시 읽는다.
-        if (page > 1 && data?.brandInfos.length === 1) setPage(page - 1);
+        if (paging.page > 1 && data?.brandInfos.length === 1) setPaging({ ...paging, page: paging.page - 1 });
         else reload();
       } catch (deleteError) {
         message.error(deleteError instanceof Error ? deleteError.message : "브랜드를 삭제하지 못했습니다.");
@@ -80,17 +82,17 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
         <div className="brand-filter-rows">
           <div className="brand-filter-row">
             <Text strong>QR 지원</Text>
-            <Checkbox.Group<BrandQrFilter> name="brand-qr-filter" value={qrFilters} options={qrFilterOptions} disabled={searching} aria-label="QR 지원 필터" onChange={(values) => { setQrFilters(values); setPage(1); }} />
+            <Checkbox.Group<BrandQrFilter> name="brand-qr-filter" value={qrFilters} options={qrFilterOptions} disabled={searching} aria-label="QR 지원 필터" onChange={(values) => { setQrFilters(values); firstPage(); }} />
           </div>
           <div className="brand-filter-row">
             <Text strong>지도 표시</Text>
-            <Checkbox.Group<BrandMapFilter> name="brand-map-filter" value={mapFilters} options={mapFilterOptions} disabled={searching} aria-label="지도 표시 필터" onChange={(values) => { setMapFilters(values); setPage(1); }} />
+            <Checkbox.Group<BrandMapFilter> name="brand-map-filter" value={mapFilters} options={mapFilterOptions} disabled={searching} aria-label="지도 표시 필터" onChange={(values) => { setMapFilters(values); firstPage(); }} />
           </div>
         </div>
       </Card>
       <Card className="content-card table-card">
         <div className="brand-search-bar">
-          <Input.Search placeholder="브랜드명 또는 코드" allowClear aria-label="브랜드 검색" onSearch={(value) => { setKeyword(value); setPage(1); }} />
+          <Input.Search placeholder="브랜드명 또는 코드" allowClear aria-label="브랜드 검색" onSearch={(value) => { setKeyword(value); firstPage(); }} />
         </div>
         {error ? <AdminApiStatePanel error={error} onRetry={reload} /> : <>
           <div className="result-summary">{data && <Text strong>{data.brandCounts}개 브랜드</Text>}</div>
@@ -101,7 +103,7 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
             loading={loading}
             scroll={{ x: 760 }}
             locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={searching || filtersActive ? "검색 조건에 맞는 브랜드가 없습니다." : "등록된 브랜드가 없습니다."} /> }}
-            pagination={{ current: page, pageSize: BRAND_PAGE_SIZE, total: data?.brandCounts, showSizeChanger: false, showTotal: (total) => `총 ${total}개`, onChange: setPage }}
+            pagination={serverPagination(paging, data?.brandCounts, setPaging)}
           />
         </>}
       </Card>

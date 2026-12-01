@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { HEAD_COUNTS, POSE_PAGE_SIZE, RELATIONS, allowsRelation, headCountLabel, relationLabel, toPoseListQuery, toUploadBody } from "../app/admin/features/poses/model/poses.ts";
+import { HEAD_COUNTS, RELATIONS, allowsRelation, headCountLabel, relationLabel, toPoseListQuery, toUploadBody } from "../app/admin/features/poses/model/poses.ts";
 
 // 실제로 전송되는 JSON 기준으로 비교한다. undefined 필드는 요청에서 빠진다.
 const sent = (value) => JSON.parse(JSON.stringify(value));
@@ -23,9 +23,8 @@ test("relation is sent only for two-person poses, blank memo and sourceKey are o
 });
 
 test("list query converts the 1-based page and drops 전체 filters", () => {
-  assert.deepEqual(sent(toPoseListQuery({ headCount: "all", relation: "all", page: 1 })), { page: 0, size: POSE_PAGE_SIZE });
-  assert.deepEqual(toPoseListQuery({ headCount: "TWO", relation: "SSUM", page: 3 }), { headCount: "TWO", relation: "SSUM", page: 2, size: POSE_PAGE_SIZE });
-  assert.ok(POSE_PAGE_SIZE >= 1 && POSE_PAGE_SIZE <= 100);
+  assert.deepEqual(sent(toPoseListQuery({ headCount: "all", relation: "all", page: 1, size: 20 })), { page: 0, size: 20 });
+  assert.deepEqual(toPoseListQuery({ headCount: "TWO", relation: "SSUM", page: 3, size: 100 }), { headCount: "TWO", relation: "SSUM", page: 2, size: 100 });
 });
 
 test("relation filter is available only for 전체 and 2인", () => {

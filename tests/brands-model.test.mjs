@@ -1,21 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { BRAND_PAGE_SIZE, EMPTY_BRAND_DRAFT, findDraftError, toBrandDraft, toBrandListParams, toCreateBody, toPatchBody } from "../app/admin/features/brands/model/brand-form.ts";
+import { EMPTY_BRAND_DRAFT, findDraftError, toBrandDraft, toBrandListParams, toCreateBody, toPatchBody } from "../app/admin/features/brands/model/brand-form.ts";
 
 const brand = { id: 7, name: "인생네컷", code: "LIFE4CUT", supportAndroidQr: true, supportIosQr: false, exposeToMap: true, updatedAt: "2026-11-30", storageKey: "logo/life4cut.webp" };
-const list = { keyword: "", qrFilters: [], mapFilters: [], page: 1 };
+const list = { keyword: "", qrFilters: [], mapFilters: [], page: 1, size: 50 };
 
 test("list params map one checked option to a boolean and send 0-based pages", () => {
-  assert.deepEqual(toBrandListParams(list), { supportsQr: undefined, exposeToMap: undefined, page: 0, size: BRAND_PAGE_SIZE });
-  assert.deepEqual(toBrandListParams({ ...list, qrFilters: ["supported"], mapFilters: ["hidden"], page: 3 }), { supportsQr: true, exposeToMap: false, page: 2, size: BRAND_PAGE_SIZE });
-  assert.deepEqual(toBrandListParams({ ...list, qrFilters: ["unsupported"], mapFilters: ["visible"] }), { supportsQr: false, exposeToMap: true, page: 0, size: BRAND_PAGE_SIZE });
+  assert.deepEqual(toBrandListParams(list), { supportsQr: undefined, exposeToMap: undefined, page: 0, size: 50 });
+  assert.deepEqual(toBrandListParams({ ...list, qrFilters: ["supported"], mapFilters: ["hidden"], page: 3 }), { supportsQr: true, exposeToMap: false, page: 2, size: 50 });
+  assert.deepEqual(toBrandListParams({ ...list, qrFilters: ["unsupported"], mapFilters: ["visible"] }), { supportsQr: false, exposeToMap: true, page: 0, size: 50 });
   // 지원·미지원을 모두 고르면 필터가 없는 것과 같다.
   assert.equal(toBrandListParams({ ...list, qrFilters: ["supported", "unsupported"] }).supportsQr, undefined);
 });
 
 test("a keyword switches to search params and drops filters the search API does not take", () => {
-  assert.deepEqual(toBrandListParams({ ...list, keyword: "  네컷 ", qrFilters: ["supported"], mapFilters: ["visible"], page: 2 }), { keyword: "네컷", page: 1, size: BRAND_PAGE_SIZE });
+  assert.deepEqual(toBrandListParams({ ...list, keyword: "  네컷 ", qrFilters: ["supported"], mapFilters: ["visible"], page: 2 }), { keyword: "네컷", page: 1, size: 50 });
   assert.equal("keyword" in toBrandListParams({ ...list, keyword: "   " }), false);
 });
 

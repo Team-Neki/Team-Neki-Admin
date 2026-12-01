@@ -266,7 +266,7 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(css, /\.brand-filter-row \{[^}]*grid-template-columns: 96px minmax\(0, 1fr\)/);
   assert.match(css, /\.brand-boolean-mark\.is-yes/);
   assert.match(css, /\.brand-boolean-mark\.is-no/);
-  assert.match(css, /\.pose-filter-segmented \{[^}]*min-width: 540px/);
+  assert.doesNotMatch(css, /\.pose-filter-segment/);
   assert.match(css, /\.analytics-intro-card/);
   assert.match(css, /\.analytics-summary-grid/);
   assert.match(css, /\.instagram-summary-grid \{[^}]*grid-template-columns: repeat\(4, minmax\(0, 1fr\)\)/);
