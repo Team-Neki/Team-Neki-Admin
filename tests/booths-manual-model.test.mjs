@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { EMPTY_DRAFT, brandName, isInKorea, toCreateBody, toDraft, toPatchBody, validateDraft } from "../app/admin/features/manual-booths/model/manual-booth.ts";
+import { EMPTY_DRAFT, brandName, isInKorea, toCreateBody, toDraft, toPatchBody, validateDraft } from "../app/admin/features/booths/model/manual-booth.ts";
 
 const booth = { id: 7, brandId: 3, branchName: "강남점", address: "서울 강남구 테헤란로 1", phone: "02-555-0147", longitude: 127.0276, latitude: 37.4979, createdAt: "2026-11-01T10:00:00", updatedAt: "2026-11-02T10:00:00" };
 const original = toDraft(booth);
