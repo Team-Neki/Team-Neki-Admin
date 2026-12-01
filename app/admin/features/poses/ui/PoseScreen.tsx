@@ -6,15 +6,16 @@ import { adminImageUrl } from "../../../shared/api/admin-api-client";
 import { ADMIN_IMAGE_CONTENT_TYPE } from "../../../shared/api/media-upload";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { AdminPageHeader } from "../../../shared/ui/AdminPageHeader";
+import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import type { PoseInfo } from "../api/pose-api";
-import { HEAD_COUNTS, POSE_PAGE_SIZE, RELATIONS, allowsRelation, headCountLabel, relationLabel, type HeadCountFilter, type PoseFilter, type PoseUploadDraft, type Relation } from "../model/poses";
+import { HEAD_COUNTS, RELATIONS, allowsRelation, headCountLabel, relationLabel, type HeadCountFilter, type PoseFilter, type PoseUploadDraft, type Relation } from "../model/poses";
 import { usePoseActions } from "../model/usePoseActions";
 import { usePoseList } from "../model/usePoseList";
 import { PoseUploadModal } from "./PoseUploadModal";
 
 const { Text, Title } = Typography;
 
-const ALL_POSES: PoseFilter = { headCount: "all", relation: "all", page: 1 };
+const ALL_POSES: PoseFilter = { headCount: "all", relation: "all", ...FIRST_PAGE };
 
 // globals.css 의 people-1~4 색상. 5인 이상은 4인 색을 쓴다.
 const peopleTagClass = (pose: PoseInfo) => `pose-people-tag people-${Math.min(HEAD_COUNTS.indexOf(pose.headCount) + 1, 4)}`;
@@ -32,7 +33,7 @@ export function PoseScreen() {
     const ok = await actions.upload(files, draft);
     if (ok) {
       setUploadOpen(false);
-      setFilter({ headCount: draft.headCount, relation: "all", page: 1 });
+      setFilter({ ...filter, headCount: draft.headCount, relation: "all", page: 1 });
       reload();
     }
     return ok;
@@ -71,7 +72,7 @@ export function PoseScreen() {
             value={filter.headCount}
             aria-label="포즈 인원수 필터"
             options={[{ value: "all", label: "전체" }, ...HEAD_COUNTS.map((value) => ({ value, label: headCountLabel[value] }))]}
-            onChange={(headCount) => setFilter({ headCount, relation: allowsRelation(headCount) ? filter.relation : "all", page: 1 })}
+            onChange={(headCount) => setFilter({ ...filter, headCount, relation: allowsRelation(headCount) ? filter.relation : "all", page: 1 })}
           />
           <Segmented<Relation | "all">
             name="pose-relation-filter"
@@ -130,18 +131,14 @@ export function PoseScreen() {
                 </div>
               ) : !loading && (
                 <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={filtered ? "조건에 맞는 포즈가 없습니다." : "등록된 포즈가 없습니다."}>
-                  {filtered ? <Button onClick={() => setFilter(ALL_POSES)}>전체 포즈 보기</Button> : <Button type="primary" onClick={() => setUploadOpen(true)}>포즈 업로드</Button>}
+                  {filtered ? <Button onClick={() => setFilter({ ...ALL_POSES, size: filter.size })}>전체 포즈 보기</Button> : <Button type="primary" onClick={() => setUploadOpen(true)}>포즈 업로드</Button>}
                 </Empty>
               )}
               {!!data?.totalCount && (
                 <Pagination
                   align="center"
                   style={{ marginTop: 24 }}
-                  current={filter.page}
-                  pageSize={POSE_PAGE_SIZE}
-                  total={data.totalCount}
-                  showSizeChanger={false}
-                  onChange={(page) => setFilter({ ...filter, page })}
+                  {...serverPagination(filter, data.totalCount, (next) => setFilter({ ...filter, ...next }))}
                 />
               )}
             </div>

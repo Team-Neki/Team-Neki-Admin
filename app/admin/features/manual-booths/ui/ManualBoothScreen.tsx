@@ -4,11 +4,12 @@ import { App, Button, Card, Select, Space, Table, type TableProps } from "antd";
 import { useState } from "react";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { AdminPageHeader } from "../../../shared/ui/AdminPageHeader";
+import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import type { ManualBooth } from "../api/manual-booth-api";
 import { brandName, validateDraft, type ManualBoothDraft } from "../model/manual-booth";
 import { useBrandOptions } from "../model/useBrandOptions";
 import { useManualBoothMutations } from "../model/useManualBoothMutations";
-import { MANUAL_BOOTH_PAGE_SIZE, useManualBooths } from "../model/useManualBooths";
+import { useManualBooths } from "../model/useManualBooths";
 import { ManualBoothEditor } from "./ManualBoothEditor";
 
 // 지도·검색은 다음 Workflow 수집 때 반영된다.
@@ -17,9 +18,9 @@ const SYNC_NOTE = "지도·검색에는 다음 동기화 후 반영됩니다.";
 export function ManualBoothScreen() {
   const { message, modal } = App.useApp();
   const [brandId, setBrandId] = useState<number>();
-  const [page, setPage] = useState(1);
+  const [paging, setPaging] = useState(FIRST_PAGE);
   const [editor, setEditor] = useState<ManualBooth | "new">();
-  const booths = useManualBooths(brandId, page);
+  const booths = useManualBooths(brandId, paging);
   const { brands, loading: brandsLoading, error: brandsError, reload: reloadBrands } = useBrandOptions();
   const { saving, save, remove } = useManualBoothMutations();
   const rows = booths.data?.manualPhotoBooths ?? [];
@@ -54,7 +55,7 @@ export function ManualBoothScreen() {
     onOk: () => remove(booth.id).then(() => {
       message.success(`부스를 삭제했습니다. ${SYNC_NOTE}`);
       // 마지막 페이지의 마지막 행을 지우면 앞 페이지로 이동한다.
-      if (rows.length === 1 && page > 1) setPage(page - 1);
+      if (rows.length === 1 && paging.page > 1) setPaging({ ...paging, page: paging.page - 1 });
       else booths.reload();
     }, (deleteError: Error) => { message.error(deleteError.message); }),
   });
@@ -83,7 +84,7 @@ export function ManualBoothScreen() {
               showSearch={{ optionFilterProp: "label" }}
               aria-label="브랜드 필터"
               style={{ maxWidth: 260 }}
-              onChange={(value) => { setBrandId(value === "all" ? undefined : Number(value)); setPage(1); }}
+              onChange={(value) => { setBrandId(value === "all" ? undefined : Number(value)); setPaging({ ...paging, page: 1 }); }}
               options={[{ label: "모든 브랜드", value: "all" }, ...brands.map((brand) => ({ label: brand.name, value: brand.id }))]}
             />
           </div>
@@ -93,7 +94,7 @@ export function ManualBoothScreen() {
             dataSource={rows}
             loading={booths.loading}
             scroll={{ x: 860 }}
-            pagination={{ current: page, pageSize: MANUAL_BOOTH_PAGE_SIZE, total: booths.data?.totalCount ?? 0, onChange: setPage, showSizeChanger: false, showTotal: (total) => `총 ${total}개` }}
+            pagination={serverPagination(paging, booths.data?.totalCount, setPaging)}
           />
         </>}
       </Card>

@@ -5,8 +5,6 @@ export type BrandQrFilter = "supported" | "unsupported";
 export type BrandMapFilter = "visible" | "hidden";
 export type BrandDraft = Pick<BrandInfo, "name" | "code" | "supportAndroidQr" | "supportIosQr" | "exposeToMap">;
 
-export const BRAND_PAGE_SIZE = 20;
-
 export const EMPTY_BRAND_DRAFT: BrandDraft = { name: "", code: "", supportAndroidQr: false, supportIosQr: false, exposeToMap: false };
 
 const FLAG_KEYS = ["supportAndroidQr", "supportIosQr", "exposeToMap"] as const;
@@ -15,8 +13,8 @@ const FLAG_KEYS = ["supportAndroidQr", "supportIosQr", "exposeToMap"] as const;
 const pickFlag = <T extends string>(values: T[], yes: T) => values.length === 1 ? values[0] === yes : undefined;
 
 /** 화면의 1부터 시작하는 페이지와 필터를 서버 조회 조건으로 바꾼다. */
-export function toBrandListParams({ keyword, qrFilters, mapFilters, page }: { keyword: string; qrFilters: BrandQrFilter[]; mapFilters: BrandMapFilter[]; page: number }): BrandListParams {
-  const paging = { page: page - 1, size: BRAND_PAGE_SIZE };
+export function toBrandListParams({ keyword, qrFilters, mapFilters, page, size }: { keyword: string; qrFilters: BrandQrFilter[]; mapFilters: BrandMapFilter[]; page: number; size: number }): BrandListParams {
+  const paging = { page: page - 1, size };
   const trimmed = keyword.trim();
   if (trimmed) return { keyword: trimmed, ...paging };
   return { supportsQr: pickFlag(qrFilters, "supported"), exposeToMap: pickFlag(mapFilters, "visible"), ...paging };
