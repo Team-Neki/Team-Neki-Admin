@@ -7,7 +7,7 @@ import { startTestServer, TEST_ADMIN_COOKIE, TEST_ADMIN_USER, TEST_BROKEN_COOKIE
 let server;
 test.before(async () => { server = await startTestServer(); });
 test.after(async () => server?.stop());
-const apiPaths = ["/api/amplitude/dashboard", "/api/amplitude/metrics?refresh=1", "/api/amplitude/metrics/export?format=csv", "/api/amplitude/metrics/export?format=json", "/api/brand-news"];
+const apiPaths = ["/api/amplitude/dashboard", "/api/amplitude/metrics?refresh=1", "/api/amplitude/metrics/export?format=csv", "/api/amplitude/metrics/export?format=json"];
 const request = (path, cookie, init = {}) => fetch(`${server.baseUrl}${path}`, { redirect: "manual", ...init, headers: { ...(cookie ? { cookie } : {}), ...init.headers } });
 
 test("Google login is opt-in; disabled mode renders anonymously but still relays /admin/**", async () => {
@@ -36,7 +36,7 @@ test("Google login is opt-in; disabled mode renders anonymously but still relays
 });
 
 test("return destinations preserve admin filters and reject open redirects/auth loops", () => {
-  assert.equal(safeReturnTo("/?view=brand-news&newsCategory=frame#posts"), "/?view=brand-news&newsCategory=frame#posts");
+  assert.equal(safeReturnTo("/?view=instagram&igStart=2026-11-01&igEnd=2026-11-30#posts"), "/?view=instagram&igStart=2026-11-01&igEnd=2026-11-30#posts");
   for (const value of ["https://evil.example/", "//evil.example/", "/\\evil.example/", "/login", "/admin/auth/me", "/%2f%2fevil.example", ["/"], "/\n"]) assert.equal(safeReturnTo(value), "/");
 });
 
@@ -89,11 +89,11 @@ test("missing or invalid upstream URLs answer 503 JSON and block login", async (
 });
 
 test("anonymous pages redirect to login before rendering the admin shell and preserve filters", async () => {
-  const response = await request("/?view=brand-news&newsCategory=frame");
+  const response = await request("/?view=instagram&igStart=2026-11-01&igEnd=2026-11-30");
   assert.equal(response.status, 307);
   const target = new URL(response.headers.get("location"), server.baseUrl);
   assert.equal(target.pathname, "/login");
-  assert.equal(target.searchParams.get("returnTo"), "/?view=brand-news&newsCategory=frame");
+  assert.equal(target.searchParams.get("returnTo"), "/?view=instagram&igStart=2026-11-01&igEnd=2026-11-30");
   assert.doesNotMatch(await response.text(), /운영 데이터를 불러오고|Amplitude 지표/);
   const login = await request("/login");
   assert.equal(login.status, 200);
@@ -149,7 +149,7 @@ test("an unavailable admin API fails closed with 503, not anonymous access", asy
 });
 
 test("each data handler owns its guard even if Proxy is skipped", async () => {
-  for (const route of ["amplitude/dashboard", "amplitude/metrics", "amplitude/metrics/export", "brand-news"]) {
+  for (const route of ["amplitude/dashboard", "amplitude/metrics", "amplitude/metrics/export"]) {
     const source = await readFile(new URL(`../app/api/${route}/route.ts`, import.meta.url), "utf8");
     assert.match(source, /await requireAdminApi\(request\)/);
     const handler = source.slice(source.indexOf("export async function GET"));
