@@ -33,13 +33,13 @@ import {
   type TableProps,
 } from "antd";
 import koKR from "antd/locale/ko_KR";
-import PlusOutlined from "@ant-design/icons/PlusOutlined";
 import ArrowLeftOutlined from "@ant-design/icons/ArrowLeftOutlined";
 import dayjs, { type Dayjs } from "dayjs";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { adminAdapter } from "./admin-adapter";
 import { AnalyticsScreen, useAnalyticsMetrics } from "./features/analytics";
 import { ChangelogScreen } from "./features/changelog";
+import { DictionaryScreen } from "./features/dictionary";
 import { BrandNewsScreen } from "./features/brand-news";
 import { BrandScreen } from "./features/brands";
 import { ManualBoothScreen } from "./features/manual-booths";
@@ -55,8 +55,6 @@ import type {
   DashboardMetricValue,
   DashboardMetrics,
   DashboardTrendPoint,
-  DictionaryDraft,
-  DictionaryRecord,
   LoadMode,
   NotificationAudience,
   NotificationDraft,
@@ -72,7 +70,7 @@ const { Text, Title, Paragraph } = Typography;
 
 type ViewKey = "dashboard" | "notifications" | "stores" | "brands" | "brand-news" | "dictionary" | "poses" | "analytics" | "instagram" | "qr-parsing" | "changelog";
 
-const EMPTY_SNAPSHOT: AdminSnapshot = { notifications: [], dictionaries: [], analyticsEvents: [] };
+const EMPTY_SNAPSHOT: AdminSnapshot = { notifications: [], analyticsEvents: [] };
 
 const VIEW_META: Record<ViewKey, { title: string }> = {
   dashboard: { title: "사용자 지표" },
@@ -1051,81 +1049,6 @@ function QrParsingScreen({ onBack }: { onBack: () => void }) {
   );
 }
 
-const normalizeDictionaryTerm = (value: string) => value.trim().toLocaleLowerCase().replace(/\s+/g, "");
-
-const EMPTY_DICTIONARY_DRAFT: DictionaryDraft = { canonicalTerm: "", allowedTerms: [] };
-
-function DictionaryScreen({ dictionaries, setDictionaries }: { dictionaries: DictionaryRecord[]; setDictionaries: React.Dispatch<React.SetStateAction<DictionaryRecord[]>> }) {
-  const { message, modal } = App.useApp();
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [editing, setEditing] = useState<DictionaryRecord | "new">();
-  const [draft, setDraft] = useState<DictionaryDraft>();
-  const [saving, setSaving] = useState(false);
-  const [highlighted, setHighlighted] = useState<string>();
-  const originalDraft = editing === "new" ? EMPTY_DICTIONARY_DRAFT : editing ? { canonicalTerm: editing.canonicalTerm, allowedTerms: editing.allowedTerms } : undefined;
-  const dirty = Boolean(draft && originalDraft && JSON.stringify(draft) !== JSON.stringify(originalDraft));
-  const filtered = useMemo(() => {
-    const normalizedQuery = normalizeDictionaryTerm(query);
-    return dictionaries
-      .filter((entry) => !normalizedQuery || [entry.canonicalTerm, ...entry.allowedTerms].some((term) => normalizeDictionaryTerm(term).includes(normalizedQuery)))
-      .sort((a, b) => a.canonicalTerm.localeCompare(b.canonicalTerm, "ko"));
-  }, [dictionaries, query]);
-
-  const openCreate = () => { setEditing("new"); setDraft({ ...EMPTY_DICTIONARY_DRAFT }); };
-  const openEditor = (entry: DictionaryRecord) => { setEditing(entry); setDraft({ canonicalTerm: entry.canonicalTerm, allowedTerms: [...entry.allowedTerms] }); };
-  const closeEditor = () => {
-    if (!dirty) { setEditing(undefined); setDraft(undefined); return; }
-    modal.confirm({ title: "변경 내용을 버릴까요?", content: "저장하지 않은 사전 항목은 사라집니다.", okText: "변경 내용 버리기", cancelText: "계속 수정", onOk: () => { setEditing(undefined); setDraft(undefined); } });
-  };
-  const save = async () => {
-    if (!editing || !draft) return;
-    const canonicalTerm = draft.canonicalTerm.trim();
-    const allowedTerms = [...new Set(draft.allowedTerms.map((term) => term.trim()).filter(Boolean))].filter((term) => normalizeDictionaryTerm(term) !== normalizeDictionaryTerm(canonicalTerm));
-    if (!canonicalTerm) { message.warning("원 단어를 입력해 주세요."); return; }
-    if (dictionaries.some((entry) => entry.id !== (editing === "new" ? undefined : editing.id) && normalizeDictionaryTerm(entry.canonicalTerm) === normalizeDictionaryTerm(canonicalTerm))) {
-      message.warning("같은 원 단어가 이미 등록되어 있습니다.");
-      return;
-    }
-    setSaving(true);
-    try {
-      const record = await adminAdapter.saveDictionary({ canonicalTerm, allowedTerms }, editing === "new" ? undefined : editing.id);
-      setDictionaries((current) => editing === "new" ? [record, ...current] : current.map((item) => item.id === record.id ? record : item));
-      setEditing(undefined);
-      setDraft(undefined);
-      setHighlighted(record.id);
-      message.success(editing === "new" ? "사전 항목을 추가했습니다." : "사전 항목을 수정했습니다.");
-    } catch {
-      message.error("사전 항목 저장에 실패했습니다. 입력 내용은 그대로 유지됩니다.");
-    } finally { setSaving(false); }
-  };
-  const columns: TableProps<DictionaryRecord>["columns"] = [
-    { title: "원 단어", dataIndex: "canonicalTerm", width: 190, render: (value) => <Text strong>{value}</Text> },
-    { title: "허용 단어", render: (_, entry) => entry.allowedTerms.length ? <Space size={[4, 4]} wrap>{entry.allowedTerms.map((term) => <Tag key={term}>{term}</Tag>)}</Space> : <Text type="secondary">등록된 허용 단어 없음</Text> },
-    { title: "허용 단어 수", width: 110, align: "center", render: (_, entry) => entry.allowedTerms.length },
-    { title: "최근 수정일", dataIndex: "updatedAt", width: 130, responsive: ["lg"] },
-    { title: "작업", width: 90, render: (_, entry) => <Button type="link" size="small" onClick={() => openEditor(entry)}>수정</Button> },
-  ];
-
-  return (
-    <>
-      <AdminPageHeader title={VIEW_META.dictionary.title} action={<Button type="primary" icon={<PlusOutlined />} onClick={openCreate}>사전 항목 추가</Button>} />
-      {highlighted && <Alert className="success-banner" type="success" showIcon closable={{ onClose: () => setHighlighted(undefined) }} title="변경한 사전 항목을 목록에 반영했습니다." />}
-      <Card className="content-card table-card">
-        <div className="brand-search-bar"><Input.Search value={query} onChange={(event) => { setQuery(event.target.value); setPage(1); }} placeholder="원 단어 또는 허용 단어 검색" allowClear aria-label="사전 검색" /></div>
-        <div className="result-summary"><Text strong>{filtered.length}개 사전 항목</Text></div>
-        {filtered.length ? <Table rowKey="id" rowClassName={(entry) => entry.id === highlighted ? "highlight-row" : ""} columns={columns} dataSource={filtered} scroll={{ x: 720 }} pagination={{ current: page, pageSize: 30, responsive: true, showLessItems: true, showSizeChanger: false, showTotal: (total) => `총 ${total}개`, onChange: setPage }} /> : <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={dictionaries.length ? "검색 조건에 맞는 사전 항목이 없습니다." : "등록된 사전 항목이 없습니다."}>{dictionaries.length ? <Button onClick={() => setQuery("")}>검색어 초기화</Button> : <Button type="primary" onClick={openCreate}>첫 사전 항목 추가</Button>}</Empty>}
-      </Card>
-      <Modal open={Boolean(editing && draft)} title={editing === "new" ? "사전 항목 추가" : "사전 항목 수정"} okText={editing === "new" ? "추가" : "저장"} cancelText="취소" confirmLoading={saving} onOk={save} onCancel={closeEditor}>
-        {draft && <Form layout="vertical" requiredMark={false}>
-          <Form.Item label="원 단어" required><Input value={draft.canonicalTerm} placeholder="예: 인생네컷" onChange={(event) => setDraft({ ...draft, canonicalTerm: event.target.value })} /></Form.Item>
-          <Form.Item label="허용 단어"><Input.TextArea value={draft.allowedTerms.join("\n")} rows={6} placeholder={"인생 네컷\n인샹네컷"} onChange={(event) => setDraft({ ...draft, allowedTerms: event.target.value.split(/\n/).map((term) => term.trim()).filter(Boolean) })} /></Form.Item>
-        </Form>}
-      </Modal>
-    </>
-  );
-}
-
 function AdminWorkspace() {
   const [view, setView] = useState<ViewKey>("notifications");
   const [data, setData] = useState<AdminSnapshot>(EMPTY_SNAPSHOT);
@@ -1210,10 +1133,9 @@ function AdminWorkspace() {
           ))}
         </nav>
         <Content className="admin-content">
-          {view === "dashboard" ? <OverviewScreen mode={loadMode} /> : view === "brand-news" ? <BrandNewsScreen /> : view === "instagram" ? <InstagramMetricsScreen /> : view === "changelog" ? <ChangelogScreen /> : view === "stores" ? <ManualBoothScreen /> : view === "brands" ? <BrandScreen onOpenQrParsing={() => navigate("qr-parsing")} /> : view === "poses" ? <PoseScreen /> : view === "qr-parsing" ? <QrParsingScreen onBack={() => navigate("brands")} /> : loading ? <LoadingPanel label="운영 데이터를 불러오고 있어요" /> : error ? <ErrorPanel onRetry={load} /> : (
+          {view === "dashboard" ? <OverviewScreen mode={loadMode} /> : view === "brand-news" ? <BrandNewsScreen /> : view === "instagram" ? <InstagramMetricsScreen /> : view === "changelog" ? <ChangelogScreen /> : view === "stores" ? <ManualBoothScreen /> : view === "brands" ? <BrandScreen onOpenQrParsing={() => navigate("qr-parsing")} /> : view === "poses" ? <PoseScreen /> : view === "dictionary" ? <DictionaryScreen /> : view === "qr-parsing" ? <QrParsingScreen onBack={() => navigate("brands")} /> : loading ? <LoadingPanel label="운영 데이터를 불러오고 있어요" /> : error ? <ErrorPanel onRetry={load} /> : (
             <>
               {view === "notifications" && <NotificationScreen records={data.notifications} setRecords={(update) => setData((current) => ({ ...current, notifications: typeof update === "function" ? update(current.notifications) : update }))} />}
-              {view === "dictionary" && <DictionaryScreen dictionaries={data.dictionaries} setDictionaries={(update) => setData((current) => ({ ...current, dictionaries: typeof update === "function" ? update(current.dictionaries) : update }))} />}
               {view === "analytics" && <AnalyticsScreen events={data.analyticsEvents} metrics={analytics.metrics} granularity={analytics.granularity} range={analytics.range} refreshing={analytics.refreshing} cooldownRemaining={analytics.cooldownRemaining} refreshError={analytics.refreshError} onRefresh={analytics.refresh} onGranularityChange={analytics.setGranularity} onRangeChange={analytics.setRange} />}
             </>
           )}

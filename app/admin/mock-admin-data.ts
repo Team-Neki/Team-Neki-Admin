@@ -1,4 +1,4 @@
-import type { AdminSnapshot, DictionaryRecord, NotificationRecipient } from "./types";
+import type { AdminSnapshot, NotificationRecipient } from "./types";
 import { mockAnalyticsEvents } from "./mock-analytics-events";
 
 /**
@@ -14,14 +14,6 @@ export const mockNotificationRecipients: NotificationRecipient[] = [
   { id: "user-1518", nickname: "기록하는사람", handle: "@recording", platform: "Android", canReceive: true },
   { id: "user-1622", nickname: "찰칵찰칵", handle: "@clickclick", platform: "iOS", canReceive: false },
   { id: "user-1740", nickname: "주말사진가", handle: "@weekendphoto", platform: "Android", canReceive: true },
-];
-
-export const mockDictionaryEntries: DictionaryRecord[] = [
-  { id: "dictionary-01", canonicalTerm: "인생네컷", allowedTerms: ["인생 네컷", "인생네컷브랜드", "인생네 컷", "인샹네컷"], updatedAt: "2026. 08. 05." },
-  { id: "dictionary-02", canonicalTerm: "포토이즘", allowedTerms: ["포토 이즘", "포토이즘박스", "포토이즘 매장"], updatedAt: "2026. 08. 04." },
-  { id: "dictionary-03", canonicalTerm: "하루필름", allowedTerms: ["하루 필름", "하루필림", "하루필름 매장"], updatedAt: "2026. 08. 03." },
-  { id: "dictionary-04", canonicalTerm: "포토그레이", allowedTerms: ["포토 그레이", "포토그레이 매장"], updatedAt: "2026. 08. 02." },
-  { id: "dictionary-05", canonicalTerm: "포토시그니처", allowedTerms: ["포토 시그니처", "포토시그너처", "포토시그니쳐"], updatedAt: "2026. 08. 01." },
 ];
 
 export const mockAdminSnapshot: AdminSnapshot = {
@@ -193,6 +185,5 @@ export const mockAdminSnapshot: AdminSnapshot = {
       sentAt: "2026. 07. 10. 09:21",
     },
   ],
-  dictionaries: mockDictionaryEntries,
   analyticsEvents: mockAnalyticsEvents,
 };

@@ -9,8 +9,6 @@ import type {
   DashboardMetricsQuery,
   DashboardTrendPoint,
   AnalyticsRefreshResult,
-  DictionaryDraft,
-  DictionaryRecord,
   LoadMode,
   NotificationDraft,
   NotificationRecord,
@@ -27,20 +25,12 @@ const ensureStateHydrated = () => {
   stateHydration = loadLocalAdminSnapshot().then((stored) => {
     if (!stored) return;
     if (Array.isArray(stored.notifications)) state.notifications = stored.notifications;
-    if (Array.isArray(stored.dictionaries)) state.dictionaries = stored.dictionaries;
     if (Array.isArray(stored.analyticsEvents)) state.analyticsEvents = stored.analyticsEvents;
   });
   return stateHydration;
 };
 
 const persistState = () => saveLocalAdminSnapshot(state);
-
-const today = () =>
-  new Intl.DateTimeFormat("ko-KR", {
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-  }).format(new Date());
 
 const DASHBOARD_EPOCH = dayjs("2023-01-01");
 
@@ -91,7 +81,7 @@ export const mockAdminAdapter: AdminAdapter = {
   async load(mode: LoadMode = "success"): Promise<AdminSnapshot> {
     await wait();
     if (mode === "error") throw new Error("운영 데이터를 불러오지 못했습니다.");
-    if (mode === "empty") return { notifications: [], dictionaries: [], analyticsEvents: [] };
+    if (mode === "empty") return { notifications: [], analyticsEvents: [] };
     await ensureStateHydrated();
     return structuredClone(state);
   },
@@ -208,22 +198,6 @@ export const mockAdminAdapter: AdminAdapter = {
     if (!current) throw new Error("알림 이력을 찾을 수 없습니다.");
     const record: NotificationRecord = { ...current, status: "취소" };
     state.notifications = state.notifications.map((item) => item.id === id ? record : item);
-    await persistState();
-    return structuredClone(record);
-  },
-
-  async saveDictionary(draft: DictionaryDraft, id?: string): Promise<DictionaryRecord> {
-    await wait(420);
-    await ensureStateHydrated();
-    const record: DictionaryRecord = {
-      canonicalTerm: draft.canonicalTerm.trim(),
-      allowedTerms: [...new Set(draft.allowedTerms.map((term) => term.trim()).filter(Boolean))],
-      id: id ?? `dictionary-${Date.now()}`,
-      updatedAt: today(),
-    };
-    state.dictionaries = id
-      ? state.dictionaries.map((item) => (item.id === id ? record : item))
-      : [record, ...state.dictionaries];
     await persistState();
     return structuredClone(record);
   },

@@ -1,0 +1,43 @@
+import { App } from "antd";
+import {
+  createCategory,
+  createKeyword,
+  createVersion,
+  deleteCategory,
+  deleteKeyword,
+  publishVersion,
+  renameCategory,
+  updateKeyword,
+  updatePublication,
+  type PublicationSettings,
+} from "../api/dictionary-api";
+import { toKeywordBody, type KeywordDraft } from "./dictionary";
+
+/** 사전·발행 변경 요청과 결과 알림. 실패하면 서버 메시지를 띄우고 undefined 를 돌려줘 입력 모달이 열린 채로 남는다. */
+export function useDictionaryActions() {
+  const { message } = App.useApp();
+
+  const run = async <T>(request: () => Promise<T>, done: string) => {
+    try {
+      const data = await request();
+      message.success(done);
+      return { data };
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : "요청을 처리하지 못했습니다.");
+      return undefined;
+    }
+  };
+
+  return {
+    addCategory: (name: string) => run(() => createCategory(name.trim()), "카테고리를 추가했습니다."),
+    renameCategory: (id: number, name: string) => run(() => renameCategory(id, name.trim()), "카테고리 이름을 바꿨습니다."),
+    removeCategory: (id: number) => run(() => deleteCategory(id), "카테고리를 삭제했습니다."),
+    saveKeyword: (categoryId: number, keywordId: number | undefined, draft: KeywordDraft) => keywordId === undefined
+      ? run(() => createKeyword(categoryId, toKeywordBody(draft)), "키워드를 추가했습니다.")
+      : run(() => updateKeyword(keywordId, toKeywordBody(draft)), "키워드를 수정했습니다."),
+    removeKeyword: (id: number) => run(() => deleteKeyword(id), "키워드를 삭제했습니다."),
+    saveSettings: (patch: Partial<PublicationSettings>) => run(() => updatePublication(patch), "발행 설정을 저장했습니다."),
+    createVersion: (note: string) => run(() => createVersion(note.trim()), "버전을 만들었습니다."),
+    publish: (version: number, label: string) => run(() => publishVersion(version), `${label}했습니다.`),
+  };
+}

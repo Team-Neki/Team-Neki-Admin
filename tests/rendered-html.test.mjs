@@ -209,7 +209,9 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(adminApp, /view === "brands" \? <BrandScreen onOpenQrParsing=\{\(\) => navigate\("qr-parsing"\)\} \/>/);
   assert.match(adminApp, /view === "poses" \? <PoseScreen \/>/);
   assert.doesNotMatch(adminApp, /function (StoreScreen|StoreEditor|BrandScreen|PoseScreen)\b|data\.(stores|brands|poses)/);
-  const dictionaryScreen = adminApp.slice(adminApp.indexOf("function DictionaryScreen"), adminApp.indexOf("function AdminWorkspace"));
+  assert.match(adminApp, /from "\.\/features\/dictionary"/);
+  assert.match(adminApp, /view === "dictionary" \? <DictionaryScreen \/>/);
+  assert.doesNotMatch(adminApp, /function DictionaryScreen\b|data\.dictionaries/);
   assert.doesNotMatch(adminApp, /빠른 실행|운영 알림|commandOpen|commandQuery|commandItems/);
   assert.doesNotMatch(adminApp, /API 연동 단계|프로토타입에서는|목 데이터가 초기화|참고 화면의|운영 시스템 정상|발송 전 체크리스트|Discord 운영 기록|두 지원 항목은 서로 독립적/);
   assert.match(adminApp, /import koKR from "antd\/locale\/ko_KR"/);
@@ -219,17 +221,7 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
     assert.match(segmentedTheme, new RegExp(`\\b${token}:`));
   }
   assert.doesNotMatch(adminApp, /BrandSupportStatus|supportSummary|support-tag|title: "지원 현황"/);
-  assert.match(dictionaryScreen, /label="원 단어"/);
-  assert.match(dictionaryScreen, /label="허용 단어"/);
-  assert.match(dictionaryScreen, /placeholder="원 단어 또는 허용 단어 검색"/);
-  assert.match(dictionaryScreen, /Input\.TextArea/);
-  assert.match(dictionaryScreen, /adminAdapter\.saveDictionary\(\{ canonicalTerm, allowedTerms \}/);
-  assert.match(dictionaryScreen, /pageSize: 30/);
-  assert.doesNotMatch(dictionaryScreen, /검색 정규화|인샹네컷.*인생네컷으로 연결/);
-  assert.match(types, /dictionaries: DictionaryRecord\[\]/);
-  assert.match(types, /saveDictionary\(draft: DictionaryDraft/);
-  assert.match(mockData, /canonicalTerm: "인생네컷"[\s\S]*인샹네컷/);
-  assert.match(mockAdapter, /async saveDictionary\(draft: DictionaryDraft/);
+  assert.doesNotMatch(`${types}\n${mockData}\n${mockAdapter}`, /Dictionary|dictionaries/);
   assert.match(adminApp, /from "\.\/admin-adapter"/);
   assert.match(adapterEntry, /AdminAdapter = apiAdminAdapter/);
   assert.match(mockAdapter, /Prototype records are stored per browser/);
@@ -387,6 +379,6 @@ test("supports deterministic success, empty, and error fixtures", async () => {
   assert.match(adminApp, /stateParam === "empty" \|\| stateParam === "error"/);
   assert.match(adapter, /mode === "error"/);
   assert.match(adapter, /mode === "empty"/);
-  assert.match(adapter, /dictionaries: \[\]/);
+  assert.match(adapter, /notifications: \[\], analyticsEvents: \[\]/);
   assert.match(adminApp, /운영 데이터를 불러오지 못했습니다/);
 });

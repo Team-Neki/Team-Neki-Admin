@@ -81,16 +81,6 @@ export type NotificationRecord = NotificationDraft & {
   failureReason?: string;
 };
 
-/** 검색어 별칭을 원 단어로 정규화하기 위한 화면 전용 사전 모델입니다. */
-export type DictionaryRecord = {
-  id: string;
-  canonicalTerm: string;
-  allowedTerms: string[];
-  updatedAt: string;
-};
-
-export type DictionaryDraft = Omit<DictionaryRecord, "id" | "updatedAt">;
-
 export type AnalyticsEventParameter = {
   name: string;
   description: string;
@@ -157,7 +147,6 @@ export type QrParsingRule = {
 
 export type AdminSnapshot = {
   notifications: NotificationRecord[];
-  dictionaries: DictionaryRecord[];
   analyticsEvents: AnalyticsEventRecord[];
 };
 
@@ -172,7 +161,6 @@ export interface AdminAdapter {
   estimateAudience(draft: NotificationDraft): Promise<number>;
   sendNotification(draft: NotificationDraft, expectedRecipients: number): Promise<NotificationRecord>;
   cancelNotification(id: string): Promise<NotificationRecord>;
-  saveDictionary(draft: DictionaryDraft, id?: string): Promise<DictionaryRecord>;
   refreshAnalytics(query: AnalyticsMetricsQuery): Promise<AnalyticsRefreshResult>;
 }
 export type BrandNewsPostFailure = {
