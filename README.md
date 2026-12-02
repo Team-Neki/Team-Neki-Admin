@@ -25,7 +25,7 @@
 - 복수 조건 필터는 `Checkbox.Group`, 한 축의 보기 전환은 `Segmented`, 기준 기간 선택은 `DatePicker`, 목록 일괄 작업은 `Table.rowSelection`을 사용합니다. 데이터 목록은 열 `responsive`와 `scroll` 설정으로 화면 폭에 대응합니다.
 - 공식 문서: [For Agents](https://ant.design/docs/react/for-agents/) · [Checkbox](https://ant.design/components/checkbox/) · [DatePicker](https://ant.design/components/date-picker/) · [Segmented](https://ant.design/components/segmented/) · [Table](https://ant.design/components/table/) · [Theme](https://ant.design/docs/react/customize-theme/)
 
-부스·브랜드·포즈는 Team-Neki-Server `apps/admin` API를 호출합니다. 브라우저는 같은 origin의 `/admin/**`를 부르고 `proxy.ts`가 `NEKI_ADMIN_API_BASE_URL`로 중계합니다. 이미지는 `/file/image/{storageKey}`를 `NEKI_API_BASE_URL`로 중계하고, 업로드는 서버가 발급한 presigned URL로 브라우저가 직접 올립니다. 수동 알림과 사전 관리는 서버 API가 없어 `app/admin/mock-admin-data.ts` 시드 데이터와 브라우저 저장 기반 adapter를 사용합니다. 대시보드와 Amplitude 지표 화면은 내부 API route를 통해 Amplitude Dashboard REST API를 직접 호출합니다.
+부스·브랜드·포즈·사전은 Team-Neki-Server `apps/admin` API를 호출합니다. 브라우저는 같은 origin의 `/admin/**`를 부르고 `proxy.ts`가 `NEKI_ADMIN_API_BASE_URL`로 중계합니다. 이미지는 `/file/image/{storageKey}`를 `NEKI_API_BASE_URL`로 중계하고, 업로드는 서버가 발급한 presigned URL로 브라우저가 직접 올립니다. 수동 알림은 서버 API가 없어 `app/admin/mock-admin-data.ts` 시드 데이터와 브라우저 저장 기반 adapter를 사용합니다. 대시보드와 Amplitude 지표 화면은 내부 API route를 통해 Amplitude Dashboard REST API를 직접 호출합니다.
 
 Amplitude 연동에는 `AMPLITUDE_API_KEY`, `AMPLITUDE_SECRET_KEY`, `AMPLITUDE_REGION`, `AMPLITUDE_TIME_ZONE`, `AMPLITUDE_PROJECT_START_DATE`를 서버 환경에 설정합니다. API 키와 Secret은 브라우저로 전달하지 않습니다. 지표 API는 31개 이벤트를 `event_type`으로 묶어 총 발생과 고유 사용자를 각각 한 번에 조회하며, 대시보드는 활성·신규 사용자 API를 사용합니다. 동일 요청 병합, 1개 동시 호출 제한, 서버 캐시를 적용하고 실패 시 목 데이터로 대체하지 않습니다. 운영에서는 `AMPLITUDE_CACHE_DIR=/app/.data/amplitude`에 완료된 일별 지표와 선택 기간 집계를 JSON으로 원자적 저장합니다. 이 경로는 `neki-admin-web-data` PVC에 연결되어 모든 운영자가 같은 캐시를 사용하며 재배포 후에도 유지됩니다. 오늘 데이터는 기존 TTL에 따라 갱신하고 완료된 과거 기간은 저장된 결과를 재사용합니다.
 
@@ -74,6 +74,7 @@ npm run lint
 - `app/page.tsx`: 어드민 애플리케이션 진입점
 - `app/admin/AdminApp.tsx`: 공통 셸과 기능 화면 조합
 - `app/admin/features/instagram/`: Instagram 지표 조회 화면·기간/요청 상태·서버 API adapter
+- `app/admin/features/dictionary/`: 서버 API 기반 카테고리별 검색어 사전, 버전 생성과 S3 발행·롤백
 - `app/api/instagram/`: Meta API 서버 client·캐시/쿨다운·지표 정규화와 관리자 조회 Route
 - `app/api/instagram/instagram-file-cache.ts`: Instagram 조회 스냅샷의 공유 JSON 저장·검증·만료 처리
 - `app/admin/admin-adapter.ts`: mock/API 구현체를 선택하는 단일 조립 지점
@@ -85,7 +86,7 @@ npm run lint
 - `app/api/amplitude/amplitude-file-cache.ts`: PVC 기반 일별·기간별 JSON 캐시
 - `app/api/amplitude/metrics/amplitude-metrics-server.ts`: 이벤트 발생·고유 사용자 집계
 - `app/api/amplitude/dashboard/amplitude-dashboard-server.ts`: DAU·WAU·MAU·플랫폼 집계
-- `app/admin/mock-admin-data.ts`: 수동 알림·사전 관리용 프로토타입 시드 데이터
+- `app/admin/mock-admin-data.ts`: 수동 알림용 프로토타입 시드 데이터
 - `app/admin/mock-admin-adapter.ts`: 메모리 기반 목 조회·변경 구현체
 - `app/admin/types.ts`: 화면 모델과 구현체 공통 `AdminAdapter` 계약
 - `app/globals.css`: Figma 기반 디자인 토큰과 화면 스타일
