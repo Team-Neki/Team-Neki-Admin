@@ -78,7 +78,7 @@ npm run lint
 - `app/api/instagram/instagram-file-cache.ts`: Instagram 조회 스냅샷의 공유 JSON 저장·검증·만료 처리
 - `app/admin/admin-adapter.ts`: mock/API 구현체를 선택하는 단일 조립 지점
 - `app/admin/api-admin-adapter.ts`: Amplitude 지표 API와 기존 목 adapter를 조합하는 구현체
-- `app/admin/features/brands/`, `features/poses/`, `features/manual-booths/`: 서버 API 기반 브랜드·포즈·부스 관리
+- `app/admin/features/brands/`, `features/poses/`, `features/booths/`: 서버 API 기반 브랜드·포즈·부스 관리
 - `app/admin/shared/api/admin-api-client.ts`: `/admin/**` 호출, BaseResponse 해제, 오류 변환
 - `app/admin/shared/api/media-upload.ts`: 업로드 티켓 발급과 presigned PUT
 - `app/api/amplitude/amplitude-client.ts`: Amplitude 인증·직렬화·요청 캐시 경계

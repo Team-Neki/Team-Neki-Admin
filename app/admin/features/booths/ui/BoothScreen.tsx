@@ -1,6 +1,6 @@
 "use client";
 
-import { App, Button, Card, Select, Space, Table, type TableProps } from "antd";
+import { App, Button, Card, Select, Space, Table, Tabs, Tag, type TableProps } from "antd";
 import { useState } from "react";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { AdminPageHeader } from "../../../shared/ui/AdminPageHeader";
@@ -10,21 +10,31 @@ import { brandName, validateDraft, type ManualBoothDraft } from "../model/manual
 import { useBrandOptions } from "../model/useBrandOptions";
 import { useManualBoothMutations } from "../model/useManualBoothMutations";
 import { useManualBooths } from "../model/useManualBooths";
+import { AllBoothsTab } from "./AllBoothsTab";
 import { ManualBoothEditor } from "./ManualBoothEditor";
 
 // 지도·검색은 다음 Workflow 수집 때 반영된다.
 const SYNC_NOTE = "지도·검색에는 다음 동기화 후 반영됩니다.";
 
-export function ManualBoothScreen() {
+export function BoothScreen() {
   const { message, modal } = App.useApp();
+  const [tab, setTab] = useState("all");
   const [brandId, setBrandId] = useState<number>();
   const [paging, setPaging] = useState(FIRST_PAGE);
   const [editor, setEditor] = useState<ManualBooth | "new">();
   const booths = useManualBooths(brandId, paging);
-  const { brands, loading: brandsLoading, error: brandsError, reload: reloadBrands } = useBrandOptions();
-  const { saving, save, remove } = useManualBoothMutations();
+  const brandOptions = useBrandOptions();
+  const { brands, loading: brandsLoading, error: brandsError, reload: reloadBrands } = brandOptions;
+  const { saving, save, remove, load } = useManualBoothMutations();
   const rows = booths.data?.manualPhotoBooths ?? [];
   const error = booths.error ?? brandsError;
+
+  const openNew = () => { setTab("manual"); setEditor("new"); };
+  // 응답을 기다리는 사이 다른 편집기를 열었으면 덮어쓰지 않는다.
+  const editFromAll = (id: number) => load(id).then(
+    (booth) => { setTab("manual"); setEditor((current) => current ?? booth); },
+    (loadError: Error) => { message.error(loadError.message); },
+  );
 
   const closeEditor = (dirty: boolean) => {
     if (!dirty) { setEditor(undefined); return; }
@@ -60,44 +70,50 @@ export function ManualBoothScreen() {
     }, (deleteError: Error) => { message.error(deleteError.message); }),
   });
 
-  if (editor) {
-    return <ManualBoothEditor brands={brands} brandsLoading={brandsLoading} initial={editor === "new" ? undefined : editor} saving={saving} onSubmit={submit} onCancel={closeEditor} />;
-  }
-
   const columns: TableProps<ManualBooth>["columns"] = [
     { title: "부스", render: (_, booth) => <div className="table-primary-link table-primary-static"><strong>{booth.branchName}</strong><span>{brandName(brands, booth.brandId)}</span></div> },
     { title: "주소", dataIndex: "address", ellipsis: true },
     { title: "연락처", dataIndex: "phone", width: 140, render: (value: string | null) => value || "-" },
+    { title: "지도 반영", dataIndex: "reflectedOnMap", width: 140, render: (value: boolean) => value ? <Tag color="green">반영됨</Tag> : <Tag>다음 동기화 대기</Tag> },
     { title: "최근 수정일", dataIndex: "updatedAt", width: 120, render: (value: string) => value.slice(0, 10) },
     { title: "작업", width: 116, render: (_, booth) => <Space size={2}><Button type="link" size="small" onClick={() => setEditor(booth)}>수정</Button><Button type="link" size="small" danger onClick={() => confirmDelete(booth)}>삭제</Button></Space> },
   ];
 
+  // 편집기를 여는 동안 목록은 숨기기만 해서 탭·필터·페이지를 유지한다.
   return (
     <>
-      <AdminPageHeader title="부스 관리" action={<Button type="primary" onClick={() => setEditor("new")}>신규 부스 등록</Button>} />
-      <Card className="content-card table-card">
-        {error ? <AdminApiStatePanel error={error} onRetry={() => { booths.reload(); reloadBrands(); }} /> : <>
-          <div className="toolbar">
-            <Select
-              value={brandId ?? "all"}
-              loading={brandsLoading}
-              showSearch={{ optionFilterProp: "label" }}
-              aria-label="브랜드 필터"
-              style={{ maxWidth: 260 }}
-              onChange={(value) => { setBrandId(value === "all" ? undefined : Number(value)); setPaging({ ...paging, page: 1 }); }}
-              options={[{ label: "모든 브랜드", value: "all" }, ...brands.map((brand) => ({ label: brand.name, value: brand.id }))]}
-            />
-          </div>
-          <Table
-            rowKey="id"
-            columns={columns}
-            dataSource={rows}
-            loading={booths.loading}
-            scroll={{ x: 860 }}
-            pagination={serverPagination(paging, booths.data?.totalCount, setPaging)}
-          />
-        </>}
-      </Card>
+      {editor && <ManualBoothEditor key={editor === "new" ? "new" : editor.id} brands={brands} brandsLoading={brandsLoading} initial={editor === "new" ? undefined : editor} saving={saving} onSubmit={submit} onCancel={closeEditor} />}
+      <div hidden={Boolean(editor)}>
+        <AdminPageHeader title="부스 관리" action={<Button type="primary" onClick={openNew}>신규 부스 등록</Button>} />
+        <Tabs activeKey={tab} onChange={setTab} className="page-tabs" items={[
+          { key: "all", label: "전체 부스", children: <AllBoothsTab brandOptions={brandOptions} onEditManual={editFromAll} /> },
+          { key: "manual", label: "수동 등록", children: (
+            <Card className="content-card table-card">
+              {error ? <AdminApiStatePanel error={error} onRetry={() => { booths.reload(); reloadBrands(); }} /> : <>
+                <div className="toolbar">
+                  <Select
+                    value={brandId ?? "all"}
+                    loading={brandsLoading}
+                    showSearch={{ optionFilterProp: "label" }}
+                    aria-label="브랜드 필터"
+                    style={{ maxWidth: 260 }}
+                    onChange={(value) => { setBrandId(value === "all" ? undefined : Number(value)); setPaging({ ...paging, page: 1 }); }}
+                    options={[{ label: "모든 브랜드", value: "all" }, ...brands.map((brand) => ({ label: brand.name, value: brand.id }))]}
+                  />
+                </div>
+                <Table
+                  rowKey="id"
+                  columns={columns}
+                  dataSource={rows}
+                  loading={booths.loading}
+                  scroll={{ x: 1000 }}
+                  pagination={serverPagination(paging, booths.data?.totalCount, setPaging)}
+                />
+              </>}
+            </Card>
+          ) },
+        ]} />
+      </div>
     </>
   );
 }
