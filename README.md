@@ -11,6 +11,7 @@
 - 브랜드 목록·QR/지도 필터·검색, 로고를 포함한 등록·수정·삭제 (서버 API)
 - 포즈 WebP 다중 업로드, 인원·관계 필터, 이미지 교체·삭제 (서버 API)
 - 지표 탭에서 Amplitude 이벤트 31개를 기능 영역·페이지·파라미터별 조회
+- 핵심 지표: 지도·포즈·아카이빙 탭별 상태, 배포 전후 4주 목표 비교(스프린트 돌아보기), 탭별 퍼널·재사용·지도 검색. 서버가 Amplitude에서 뒤에서 받아 `AMPLITUDE_CACHE_DIR/key-metrics`에 저장하고 매일 7시 이후 첫 조회 때 갱신합니다. 배포와 목표는 `app/api/amplitude/key-metrics/key-metrics-releases.ts`에서 정합니다.
 - Instagram API 기반 현재 팔로워·기간별 도달/좋아요/조회수·일별 도달·전체 게시물 누적 성과 조회. 공유 JSON 저장, 신규 게시물 새로고침, 피드 상세·캐러셀·현재 스토리를 지원합니다. [연동·저장·운영 설정](docs/operations/instagram-metrics.md)
 - 브랜드 관리에서 Android·iOS QR 파싱 로직과 이미지 획득 규칙 조회
 - 브랜드 소식 목록·브랜드/검색 필터·수집 상태 조회. 수집은 GitHub Actions, 공유 데이터는 `data/brand-news` 브랜치에서 관리하며 [운영 절차](docs/operations/brand-news-collection.md)를 따릅니다.
