@@ -14,7 +14,7 @@ const DEFAULT_CACHE_ROOT = process.env.NODE_ENV === "production"
   ? "/app/.data/amplitude"
   : "/tmp/neki-admin-amplitude";
 
-type RangeCacheNamespace = "dashboard-ranges" | "metrics-ranges";
+type RangeCacheNamespace = "dashboard-ranges" | "metrics-ranges" | "key-metrics";
 
 type RangeCacheEnvelope<T> = {
   schemaVersion: 1;

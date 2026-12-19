@@ -47,6 +47,7 @@ import { PoseScreen } from "./features/poses";
 import { AdminProfile, AdminSessionBoundary, LogoutButton } from "./features/auth";
 import type { AdminUser } from "./types";
 import { InstagramMetricsScreen } from "./features/instagram";
+import { KeyMetricsScreen } from "./features/key-metrics";
 import { AdminPageHeader } from "./shared/ui/AdminPageHeader";
 import type {
   AdminSnapshot,
@@ -70,7 +71,7 @@ const { Header, Content, Sider } = Layout;
 const { Text, Title, Paragraph } = Typography;
 
 
-type ViewKey = "dashboard" | "notifications" | "stores" | "brands" | "brand-news" | "dictionary" | "poses" | "analytics" | "instagram" | "qr-parsing" | "changelog";
+type ViewKey = "dashboard" | "notifications" | "stores" | "brands" | "brand-news" | "dictionary" | "poses" | "analytics" | "key-metrics" | "instagram" | "qr-parsing" | "changelog";
 
 const EMPTY_SNAPSHOT: AdminSnapshot = { notifications: [], dictionaries: [], analyticsEvents: [] };
 
@@ -83,6 +84,7 @@ const VIEW_META: Record<ViewKey, { title: string }> = {
   dictionary: { title: "사전 관리" },
   poses: { title: "포즈 관리" },
   analytics: { title: "Amplitude 지표" },
+  "key-metrics": { title: "핵심 지표" },
   instagram: { title: "Instagram 지표" },
   "qr-parsing": { title: "QR 파싱 로직" },
   changelog: { title: "변경 로그" },
@@ -101,6 +103,7 @@ const menuItems: MenuProps["items"] = [
       { key: "dictionary", label: "사전 관리" },
       { key: "poses", label: "포즈 관리" },
       { key: "analytics", label: "Amplitude 지표" },
+      { key: "key-metrics", label: "핵심 지표" },
       { key: "instagram", label: "Instagram 지표" },
     ],
   },
@@ -122,6 +125,7 @@ const mobileNavItems: Array<{ key: ViewKey; label: string }> = [
   { key: "dictionary", label: "사전" },
   { key: "poses", label: "포즈" },
   { key: "analytics", label: "Amplitude 지표" },
+  { key: "key-metrics", label: "핵심 지표" },
   { key: "instagram", label: "Instagram 지표" },
   { key: "changelog", label: "변경 로그" },
 ];
@@ -1210,7 +1214,7 @@ function AdminWorkspace() {
           ))}
         </nav>
         <Content className="admin-content">
-          {view === "dashboard" ? <OverviewScreen mode={loadMode} /> : view === "brand-news" ? <BrandNewsScreen /> : view === "instagram" ? <InstagramMetricsScreen /> : view === "changelog" ? <ChangelogScreen /> : view === "stores" ? <ManualBoothScreen /> : view === "brands" ? <BrandScreen onOpenQrParsing={() => navigate("qr-parsing")} /> : view === "poses" ? <PoseScreen /> : view === "qr-parsing" ? <QrParsingScreen onBack={() => navigate("brands")} /> : loading ? <LoadingPanel label="운영 데이터를 불러오고 있어요" /> : error ? <ErrorPanel onRetry={load} /> : (
+          {view === "dashboard" ? <OverviewScreen mode={loadMode} /> : view === "brand-news" ? <BrandNewsScreen /> : view === "instagram" ? <InstagramMetricsScreen /> : view === "key-metrics" ? <KeyMetricsScreen /> : view === "changelog" ? <ChangelogScreen /> : view === "stores" ? <ManualBoothScreen /> : view === "brands" ? <BrandScreen onOpenQrParsing={() => navigate("qr-parsing")} /> : view === "poses" ? <PoseScreen /> : view === "qr-parsing" ? <QrParsingScreen onBack={() => navigate("brands")} /> : loading ? <LoadingPanel label="운영 데이터를 불러오고 있어요" /> : error ? <ErrorPanel onRetry={load} /> : (
             <>
               {view === "notifications" && <NotificationScreen records={data.notifications} setRecords={(update) => setData((current) => ({ ...current, notifications: typeof update === "function" ? update(current.notifications) : update }))} />}
               {view === "dictionary" && <DictionaryScreen dictionaries={data.dictionaries} setDictionaries={(update) => setData((current) => ({ ...current, dictionaries: typeof update === "function" ? update(current.dictionaries) : update }))} />}
