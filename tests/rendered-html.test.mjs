@@ -205,8 +205,8 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(adminApp, /from "\.\/features\/brands"/);
   assert.match(adminApp, /from "\.\/features\/poses"/);
   assert.match(adminApp, /from "\.\/features\/booths"/);
-  assert.match(adminApp, /view === "stores" \? <BoothScreen \/>/);
-  assert.match(adminApp, /view === "brands" \? <BrandScreen onOpenQrParsing=\{\(\) => navigate\("qr-parsing"\)\} \/>/);
+  assert.match(adminApp, /view === "stores" \? <BoothScreen onOpenBrand=\{openBrand\} \/>/);
+  assert.match(adminApp, /view === "brands" \? <BrandScreen key=\{brandKeyword\} initialKeyword=\{brandKeyword\} onOpenQrParsing=\{\(\) => navigate\("qr-parsing"\)\} \/>/);
   assert.match(adminApp, /view === "poses" \? <PoseScreen \/>/);
   assert.doesNotMatch(adminApp, /function (StoreScreen|StoreEditor|BrandScreen|PoseScreen)\b|data\.(stores|brands|poses)/);
   assert.match(adminApp, /from "\.\/features\/dictionary"/);

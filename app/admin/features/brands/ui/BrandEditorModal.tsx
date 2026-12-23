@@ -1,5 +1,5 @@
 import UploadOutlined from "@ant-design/icons/UploadOutlined";
-import { App, Button, Form, Image, Input, Modal, Space, Switch, Typography, Upload } from "antd";
+import { App, Button, Flex, Form, Image, Input, Modal, Space, Switch, Typography, Upload } from "antd";
 import { useState } from "react";
 import { adminImageUrl } from "../../../shared/api/admin-api-client";
 import { ADMIN_IMAGE_CONTENT_TYPE } from "../../../shared/api/media-upload";
@@ -17,8 +17,16 @@ const FLAG_FIELDS = [
 
 type PickedLogo = { file: File; preview: string };
 
+type BrandEditorModalProps = {
+  target?: BrandInfo;
+  onClose: () => void;
+  onSaved: () => void;
+  /** 수정일 때만 팝업 왼쪽 아래에 삭제 버튼을 둔다. 확인과 서버 오류 표시는 화면이 한다. */
+  onDelete?: () => void;
+};
+
 /** target 이 없으면 신규 등록. 화면은 대상마다 key 를 바꿔 새로 마운트한다. */
-export function BrandEditorModal({ target, onClose, onSaved }: { target?: BrandInfo; onClose: () => void; onSaved: () => void }) {
+export function BrandEditorModal({ target, onClose, onSaved, onDelete }: BrandEditorModalProps) {
   const { message, modal } = App.useApp();
   const creating = !target;
   const original = target ? toBrandDraft(target) : EMPTY_BRAND_DRAFT;
@@ -58,7 +66,21 @@ export function BrandEditorModal({ target, onClose, onSaved }: { target?: BrandI
   };
 
   return (
-    <Modal open title={creating ? "신규 브랜드" : "브랜드 수정"} okText={creating ? "등록" : "저장"} cancelText="취소" confirmLoading={saving} onOk={save} onCancel={close}>
+    <Modal
+      open
+      title={creating ? "신규 브랜드" : "브랜드 수정"}
+      okText={creating ? "등록" : "저장"}
+      cancelText="취소"
+      confirmLoading={saving}
+      onOk={save}
+      onCancel={close}
+      footer={(_, { OkBtn, CancelBtn }) => (
+        <Flex justify="space-between" gap={8}>
+          <span>{onDelete && <Button danger disabled={saving} onClick={onDelete}>삭제</Button>}</span>
+          <Space><CancelBtn /><OkBtn /></Space>
+        </Flex>
+      )}
+    >
       <Form layout="vertical" requiredMark={false}>
         <Form.Item label="브랜드명" required>
           <Input value={draft.name} maxLength={50} onChange={(event) => setDraft({ ...draft, name: event.target.value })} />
