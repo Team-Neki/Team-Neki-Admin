@@ -1,5 +1,6 @@
 import PlusOutlined from "@ant-design/icons/PlusOutlined";
-import { App, Button, Card, Empty, Flex, Input, Space, Table, Tabs, Tag, Typography, type TableProps } from "antd";
+import UploadOutlined from "@ant-design/icons/UploadOutlined";
+import { App, Button, Card, Empty, Flex, Input, Select, Space, Table, Tag, Typography, type TableProps } from "antd";
 import { useState } from "react";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
@@ -7,6 +8,7 @@ import type { Category, KeywordItem } from "../api/dictionary-api";
 import { CATEGORY_NAME_MAX, VARIANT_FIELDS, formatDateTime, type KeywordDraft } from "../model/dictionary";
 import { useDictionaryActions } from "../model/useDictionaryActions";
 import { useCategories, useKeywords } from "../model/useDictionaryQueries";
+import { CsvUploadModal } from "./CsvUploadModal";
 import { KeywordEditorModal } from "./KeywordEditorModal";
 import { TextInputModal } from "./TextInputModal";
 
@@ -24,6 +26,7 @@ export function KeywordTab() {
   const [paging, setPaging] = useState(FIRST_PAGE);
   const [categoryModal, setCategoryModal] = useState<"add" | "rename">();
   const [editing, setEditing] = useState<KeywordItem | "new">();
+  const [uploading, setUploading] = useState(false);
   const list = categories.data ?? [];
   // 선택한 카테고리가 사라졌으면 첫 카테고리를 보여준다.
   const active = list.find((category) => category.id === activeId) ?? list[0];
@@ -92,18 +95,22 @@ export function KeywordTab() {
 
   return (
     <>
-      <Tabs
-        type="editable-card"
-        activeKey={active ? String(active.id) : undefined}
-        onChange={(key) => selectCategory(Number(key))}
-        onEdit={(target, action) => {
-          if (action === "add") { setCategoryModal("add"); return; }
-          const category = list.find((item) => String(item.id) === target);
-          if (category) confirmDeleteCategory(category);
-        }}
-        tabBarExtraContent={active && <Button size="small" onClick={() => setCategoryModal("rename")}>이름 수정</Button>}
-        items={list.map((category) => ({ key: String(category.id), label: `${category.name} (${category.keywordCount})` }))}
-      />
+      <Flex gap={8} align="center" wrap style={{ marginBottom: 16 }}>
+        <Select
+          value={active?.id}
+          loading={categories.loading}
+          placeholder="카테고리"
+          aria-label="카테고리"
+          showSearch={{ optionFilterProp: "label" }}
+          style={{ width: 260 }}
+          onChange={selectCategory}
+          options={list.map((category) => ({ value: category.id, label: `${category.name} (${category.keywordCount})` }))}
+        />
+        <Button onClick={() => setCategoryModal("add")}>추가</Button>
+        <Button disabled={!active} onClick={() => setCategoryModal("rename")}>이름 수정</Button>
+        <Button danger disabled={!active} onClick={() => active && confirmDeleteCategory(active)}>삭제</Button>
+        <Button icon={<UploadOutlined />} style={{ marginLeft: "auto" }} onClick={() => setUploading(true)}>CSV 업로드</Button>
+      </Flex>
       {active ? (
         <Card className="content-card table-card">
           <Flex gap={12} justify="space-between" wrap style={{ padding: "20px 20px 14px" }}>
@@ -133,6 +140,16 @@ export function KeywordTab() {
           maxLength={CATEGORY_NAME_MAX}
           onSubmit={submitCategory}
           onClose={() => setCategoryModal(undefined)}
+        />
+      )}
+      {uploading && (
+        <CsvUploadModal
+          onUpload={async (rows) => {
+            const result = await actions.uploadKeywords(rows);
+            if (result && !result.data.errors.length) { keywords.reload(); categories.reload(); }
+            return result;
+          }}
+          onClose={() => setUploading(false)}
         />
       )}
       {editing && (
