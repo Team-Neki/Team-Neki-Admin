@@ -2,8 +2,7 @@
 
 import CodeOutlined from "@ant-design/icons/CodeOutlined";
 import PlusOutlined from "@ant-design/icons/PlusOutlined";
-import ReloadOutlined from "@ant-design/icons/ReloadOutlined";
-import { App, Button, Card, Checkbox, Empty, Image, Input, Space, Table, Typography, type TableProps } from "antd";
+import { App, Button, Card, Empty, Image, Input, Select, Space, Table, Tooltip, Typography, type TableProps } from "antd";
 import { useState } from "react";
 import { adminImageUrl } from "../../../shared/api/admin-api-client";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
@@ -12,36 +11,38 @@ import { clickableRow } from "../../../shared/ui/clickable-row";
 import { BooleanMark } from "../../../shared/ui/BooleanMark";
 import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import { deleteBrand, type BrandInfo } from "../api/brand-api";
-import { toBrandListParams, type BrandMapFilter, type BrandQrFilter } from "../model/brand-form";
+import { toBrandListParams, type BrandFlagFilter } from "../model/brand-form";
 import { useBrandList } from "../model/useBrandList";
 import { BrandEditorModal } from "./BrandEditorModal";
 
-const { Text, Title } = Typography;
+const { Text } = Typography;
 
-const qrFilterOptions = [
-  { value: "supported" as const, label: <BooleanMark value yesLabel="QR 지원" noLabel="QR 미지원" /> },
-  { value: "unsupported" as const, label: <BooleanMark value={false} yesLabel="QR 지원" noLabel="QR 미지원" /> },
+const SEARCH_LOCK_NOTE = "검색 중에는 QR·지도 필터를 쓸 수 없습니다.";
+const QR_OPTIONS: Array<{ label: string; value: BrandFlagFilter }> = [
+  { label: "QR 전체", value: "all" },
+  { label: "QR 지원", value: "yes" },
+  { label: "QR 미지원", value: "no" },
 ];
-const mapFilterOptions = [
-  { value: "visible" as const, label: <BooleanMark value yesLabel="지도 표시" noLabel="지도 미표시" /> },
-  { value: "hidden" as const, label: <BooleanMark value={false} yesLabel="지도 표시" noLabel="지도 미표시" /> },
+const MAP_OPTIONS: Array<{ label: string; value: BrandFlagFilter }> = [
+  { label: "지도 전체", value: "all" },
+  { label: "지도 표시", value: "yes" },
+  { label: "지도 미표시", value: "no" },
 ];
 
 /** initialKeyword 가 있으면 그 이름으로 검색한 상태로 연다(부스 관리에서 브랜드명을 눌렀을 때). */
 export function BrandScreen({ onOpenQrParsing, initialKeyword = "" }: { onOpenQrParsing: () => void; initialKeyword?: string }) {
   const { message, modal } = App.useApp();
   const [keyword, setKeyword] = useState(initialKeyword);
-  const [qrFilters, setQrFilters] = useState<BrandQrFilter[]>([]);
-  const [mapFilters, setMapFilters] = useState<BrandMapFilter[]>([]);
+  const [qr, setQr] = useState<BrandFlagFilter>("all");
+  const [map, setMap] = useState<BrandFlagFilter>("all");
   const [paging, setPaging] = useState(FIRST_PAGE);
   const firstPage = () => setPaging((current) => ({ ...current, page: 1 }));
   const [editing, setEditing] = useState<BrandInfo | "new">();
-  const { data, error, loading, reload } = useBrandList(toBrandListParams({ keyword, qrFilters, mapFilters, ...paging }));
+  const { data, error, loading, reload } = useBrandList(toBrandListParams({ keyword, qr, map, ...paging }));
   // 검색 API 는 QR·지도 필터를 받지 않으므로 검색 중에는 필터를 잠근다.
   const searching = Boolean(keyword.trim());
-  const filtersActive = Boolean(qrFilters.length || mapFilters.length);
+  const filtersActive = qr !== "all" || map !== "all";
 
-  const resetFilters = () => { setQrFilters([]); setMapFilters([]); firstPage(); };
   const confirmDelete = (brand: BrandInfo) => modal.confirm({
     title: `${brand.name} 브랜드를 삭제할까요?`,
     okText: "삭제",
@@ -73,25 +74,16 @@ export function BrandScreen({ onOpenQrParsing, initialKeyword = "" }: { onOpenQr
   return (
     <>
       <AdminPageHeader title="브랜드 관리" action={<Space className="page-heading-actions" wrap><Button icon={<CodeOutlined />} onClick={onOpenQrParsing}>QR 파싱 로직</Button><Button type="primary" icon={<PlusOutlined />} onClick={() => setEditing("new")}>신규 브랜드</Button></Space>} />
-      <Card className="content-card brand-filter-card">
-        <div className="brand-filter-heading">
-          <Title level={3}>브랜드 필터</Title>
-          <Button type="text" size="small" icon={<ReloadOutlined />} className={`brand-filter-reset ${filtersActive ? "" : "is-placeholder"}`} disabled={!filtersActive} aria-hidden={!filtersActive} tabIndex={filtersActive ? 0 : -1} onClick={resetFilters}>초기화</Button>
-        </div>
-        <div className="brand-filter-rows">
-          <div className="brand-filter-row">
-            <Text strong>QR 지원</Text>
-            <Checkbox.Group<BrandQrFilter> name="brand-qr-filter" value={qrFilters} options={qrFilterOptions} disabled={searching} aria-label="QR 지원 필터" onChange={(values) => { setQrFilters(values); firstPage(); }} />
-          </div>
-          <div className="brand-filter-row">
-            <Text strong>지도 표시</Text>
-            <Checkbox.Group<BrandMapFilter> name="brand-map-filter" value={mapFilters} options={mapFilterOptions} disabled={searching} aria-label="지도 표시 필터" onChange={(values) => { setMapFilters(values); firstPage(); }} />
-          </div>
-        </div>
-      </Card>
       <Card className="content-card table-card">
-        <div className="brand-search-bar">
+        <div className="toolbar">
           <Input.Search defaultValue={initialKeyword} placeholder="브랜드명 또는 코드" allowClear aria-label="브랜드 검색" onSearch={(value) => { setKeyword(value); firstPage(); }} />
+          {/* 비활성 Select 는 마우스 이벤트를 받지 않으므로 툴팁을 감싼 span 에 단다. */}
+          <Tooltip title={searching ? SEARCH_LOCK_NOTE : undefined}>
+            <span><Select<BrandFlagFilter> value={qr} options={QR_OPTIONS} disabled={searching} aria-label="QR 지원 필터" style={{ width: "100%" }} onChange={(value) => { setQr(value); firstPage(); }} /></span>
+          </Tooltip>
+          <Tooltip title={searching ? SEARCH_LOCK_NOTE : undefined}>
+            <span><Select<BrandFlagFilter> value={map} options={MAP_OPTIONS} disabled={searching} aria-label="지도 표시 필터" style={{ width: "100%" }} onChange={(value) => { setMap(value); firstPage(); }} /></span>
+          </Tooltip>
         </div>
         {error ? <AdminApiStatePanel error={error} onRetry={reload} /> : <>
           <div className="result-summary">{data && <Text strong>{data.brandCounts}개 브랜드</Text>}</div>

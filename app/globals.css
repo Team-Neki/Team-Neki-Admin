@@ -281,25 +281,12 @@ button { -webkit-tap-highlight-color: transparent; }
 .table-card .ant-card-body { padding: 0; }
 .toolbar { display: grid; grid-template-columns: minmax(220px, 1fr) 190px 190px auto; gap: 10px; padding: 20px 20px 14px; }
 .notification-toolbar-scheduled { grid-template-columns: minmax(220px, 1fr) auto; }
-.brand-filter-card { margin-bottom: 16px; }
-.brand-filter-card .ant-card-body { padding: 16px 20px; }
-.brand-filter-heading { display: flex; min-height: 32px; align-items: center; justify-content: space-between; gap: 16px; margin-bottom: 10px; }
-.brand-filter-heading h3 { margin: 0 !important; font-size: 16px !important; }
-.brand-filter-reset.is-placeholder { visibility: hidden; }
-.brand-filter-rows { display: grid; gap: 0; }
-.brand-filter-row { display: grid; min-height: 36px; grid-template-columns: 96px minmax(0, 1fr); align-items: center; border-top: 1px solid var(--gray-50); }
-.brand-filter-row > .ant-typography { color: var(--gray-600); font-size: 12px; }
-.brand-filter-row .ant-checkbox-group { display: flex; min-width: 0; align-items: center; flex-wrap: wrap; gap: 8px 20px; }
-.brand-filter-row .ant-checkbox-wrapper { margin-inline-start: 0; font-size: 13px; }
-.brand-filter-binary-label { display: inline-flex; align-items: center; gap: 3px; }
-.brand-filter-count { margin-left: 3px; color: var(--gray-400); font-size: 11px; font-variant-numeric: tabular-nums; }
 .boolean-mark { display: inline-block; min-width: 18px; text-align: center; font-size: 14px; font-weight: 800; line-height: 1; }
 .boolean-mark.is-yes { color: var(--green-600); }
 .boolean-mark.is-no { color: var(--gray-400); }
 .filter-segment-label { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; font-weight: 650; }
 .filter-segment-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter-segment-count { display: grid; min-width: 24px; height: 24px; flex: 0 0 auto; place-items: center; border-radius: var(--radius-full); background: rgba(255, 255, 255, .78); color: var(--gray-700); font-size: 11px; }
-.brand-search-bar { max-width: 680px; padding: 20px 20px 14px; }
 .result-summary { display: flex; justify-content: space-between; padding: 0 20px 14px; }
 .table-card .ant-table-wrapper { border-top: 1px solid var(--gray-75); }
 .table-card .ant-table { border-radius: 0 0 var(--radius-lg) var(--radius-lg); overflow: hidden; }
