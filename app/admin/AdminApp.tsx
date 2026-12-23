@@ -1097,12 +1097,16 @@ function AdminWorkspace() {
     document.title = `${VIEW_META[view].title} — Neki Admin`;
   }, [view]);
 
+  // 부스 관리에서 브랜드명을 누르면 그 이름으로 검색한 브랜드 관리를 연다. 다른 이동은 검색을 비운다.
+  const [brandKeyword, setBrandKeyword] = useState<string>();
   const navigate = (next: ViewKey) => {
+    setBrandKeyword(undefined);
     setView(next);
     const url = new URL(window.location.href);
     url.searchParams.set("view", next);
     window.history.pushState({}, "", url);
   };
+  const openBrand = (brandName: string) => { navigate("brands"); setBrandKeyword(brandName); };
 
   return (
     <Layout className="admin-shell">
@@ -1137,7 +1141,7 @@ function AdminWorkspace() {
           ))}
         </nav>
         <Content className="admin-content">
-          {view === "dashboard" ? <OverviewScreen mode={loadMode} /> : view === "brand-news" ? <BrandNewsScreen /> : view === "instagram" ? <InstagramMetricsScreen /> : view === "key-metrics" ? <KeyMetricsScreen /> : view === "changelog" ? <ChangelogScreen /> : view === "stores" ? <BoothScreen /> : view === "brands" ? <BrandScreen onOpenQrParsing={() => navigate("qr-parsing")} /> : view === "poses" ? <PoseScreen /> : view === "dictionary" ? <DictionaryScreen /> : view === "qr-parsing" ? <QrParsingScreen onBack={() => navigate("brands")} /> : loading ? <LoadingPanel label="운영 데이터를 불러오고 있어요" /> : error ? <ErrorPanel onRetry={load} /> : (
+          {view === "dashboard" ? <OverviewScreen mode={loadMode} /> : view === "brand-news" ? <BrandNewsScreen /> : view === "instagram" ? <InstagramMetricsScreen /> : view === "key-metrics" ? <KeyMetricsScreen /> : view === "changelog" ? <ChangelogScreen /> : view === "stores" ? <BoothScreen onOpenBrand={openBrand} /> : view === "brands" ? <BrandScreen key={brandKeyword} initialKeyword={brandKeyword} onOpenQrParsing={() => navigate("qr-parsing")} /> : view === "poses" ? <PoseScreen /> : view === "dictionary" ? <DictionaryScreen /> : view === "qr-parsing" ? <QrParsingScreen onBack={() => navigate("brands")} /> : loading ? <LoadingPanel label="운영 데이터를 불러오고 있어요" /> : error ? <ErrorPanel onRetry={load} /> : (
             <>
               {view === "notifications" && <NotificationScreen records={data.notifications} setRecords={(update) => setData((current) => ({ ...current, notifications: typeof update === "function" ? update(current.notifications) : update }))} />}
               {view === "analytics" && <AnalyticsScreen events={data.analyticsEvents} metrics={analytics.metrics} granularity={analytics.granularity} range={analytics.range} refreshing={analytics.refreshing} cooldownRemaining={analytics.cooldownRemaining} refreshError={analytics.refreshError} onRefresh={analytics.refresh} onGranularityChange={analytics.setGranularity} onRangeChange={analytics.setRange} />}

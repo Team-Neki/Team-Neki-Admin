@@ -8,6 +8,7 @@ import { useState } from "react";
 import { adminImageUrl } from "../../../shared/api/admin-api-client";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { AdminPageHeader } from "../../../shared/ui/AdminPageHeader";
+import { clickableRow } from "../../../shared/ui/clickable-row";
 import { BooleanMark } from "../../../shared/ui/BooleanMark";
 import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import { deleteBrand, type BrandInfo } from "../api/brand-api";
@@ -26,9 +27,10 @@ const mapFilterOptions = [
   { value: "hidden" as const, label: <BooleanMark value={false} yesLabel="지도 표시" noLabel="지도 미표시" /> },
 ];
 
-export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }) {
+/** initialKeyword 가 있으면 그 이름으로 검색한 상태로 연다(부스 관리에서 브랜드명을 눌렀을 때). */
+export function BrandScreen({ onOpenQrParsing, initialKeyword = "" }: { onOpenQrParsing: () => void; initialKeyword?: string }) {
   const { message, modal } = App.useApp();
-  const [keyword, setKeyword] = useState("");
+  const [keyword, setKeyword] = useState(initialKeyword);
   const [qrFilters, setQrFilters] = useState<BrandQrFilter[]>([]);
   const [mapFilters, setMapFilters] = useState<BrandMapFilter[]>([]);
   const [paging, setPaging] = useState(FIRST_PAGE);
@@ -49,6 +51,7 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
       try {
         await deleteBrand(brand.id);
         message.success("브랜드를 삭제했습니다.");
+        setEditing(undefined);
         // 페이지의 마지막 행을 지우면 앞 페이지로 간다. 페이지가 바뀌면 목록을 다시 읽는다.
         if (paging.page > 1 && data?.brandInfos.length === 1) setPaging({ ...paging, page: paging.page - 1 });
         else reload();
@@ -65,7 +68,6 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
     { title: "iOS QR", width: 100, align: "center", render: (_, brand) => <BooleanMark value={brand.supportIosQr} yesLabel="iOS QR 가능" noLabel="iOS QR 불가" /> },
     { title: "지도 표시", width: 100, align: "center", render: (_, brand) => <BooleanMark value={brand.exposeToMap} yesLabel="지도 표시" noLabel="지도 미표시" /> },
     { title: "최근 수정일", dataIndex: "updatedAt", width: 130, responsive: ["lg"] },
-    { title: "작업", width: 120, render: (_, brand) => <Space size={0}><Button type="link" size="small" onClick={() => setEditing(brand)}>수정</Button><Button type="link" size="small" danger onClick={() => confirmDelete(brand)}>삭제</Button></Space> },
   ];
 
   return (
@@ -89,7 +91,7 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
       </Card>
       <Card className="content-card table-card">
         <div className="brand-search-bar">
-          <Input.Search placeholder="브랜드명 또는 코드" allowClear aria-label="브랜드 검색" onSearch={(value) => { setKeyword(value); firstPage(); }} />
+          <Input.Search defaultValue={initialKeyword} placeholder="브랜드명 또는 코드" allowClear aria-label="브랜드 검색" onSearch={(value) => { setKeyword(value); firstPage(); }} />
         </div>
         {error ? <AdminApiStatePanel error={error} onRetry={reload} /> : <>
           <div className="result-summary">{data && <Text strong>{data.brandCounts}개 브랜드</Text>}</div>
@@ -97,6 +99,7 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
             rowKey="id"
             columns={columns}
             dataSource={data?.brandInfos}
+            onRow={(brand) => clickableRow(() => setEditing(brand))}
             loading={loading}
             scroll={{ x: 760 }}
             locale={{ emptyText: <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={searching || filtersActive ? "검색 조건에 맞는 브랜드가 없습니다." : "등록된 브랜드가 없습니다."} /> }}
@@ -104,7 +107,7 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
           />
         </>}
       </Card>
-      {editing && <BrandEditorModal key={editing === "new" ? "new" : editing.id} target={editing === "new" ? undefined : editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); reload(); }} />}
+      {editing && <BrandEditorModal key={editing === "new" ? "new" : editing.id} target={editing === "new" ? undefined : editing} onClose={() => setEditing(undefined)} onSaved={() => { setEditing(undefined); reload(); }} onDelete={editing === "new" ? undefined : () => confirmDelete(editing)} />}
     </>
   );
 }
