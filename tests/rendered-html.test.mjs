@@ -256,8 +256,8 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(css, /\.brand-filter-heading \{[^}]*min-height: 32px/);
   assert.match(css, /\.brand-filter-reset\.is-placeholder \{ visibility: hidden; \}/);
   assert.match(css, /\.brand-filter-row \{[^}]*grid-template-columns: 96px minmax\(0, 1fr\)/);
-  assert.match(css, /\.brand-boolean-mark\.is-yes/);
-  assert.match(css, /\.brand-boolean-mark\.is-no/);
+  assert.match(css, /\.boolean-mark\.is-yes/);
+  assert.match(css, /\.boolean-mark\.is-no/);
   assert.doesNotMatch(css, /\.pose-filter-segment/);
   assert.match(css, /\.analytics-intro-card/);
   assert.match(css, /\.analytics-summary-grid/);

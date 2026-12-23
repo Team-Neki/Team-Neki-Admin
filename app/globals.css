@@ -293,9 +293,9 @@ button { -webkit-tap-highlight-color: transparent; }
 .brand-filter-row .ant-checkbox-wrapper { margin-inline-start: 0; font-size: 13px; }
 .brand-filter-binary-label { display: inline-flex; align-items: center; gap: 3px; }
 .brand-filter-count { margin-left: 3px; color: var(--gray-400); font-size: 11px; font-variant-numeric: tabular-nums; }
-.brand-boolean-mark { display: inline-block; min-width: 18px; text-align: center; font-size: 14px; font-weight: 800; line-height: 1; }
-.brand-boolean-mark.is-yes { color: var(--green-600); }
-.brand-boolean-mark.is-no { color: var(--gray-400); }
+.boolean-mark { display: inline-block; min-width: 18px; text-align: center; font-size: 14px; font-weight: 800; line-height: 1; }
+.boolean-mark.is-yes { color: var(--green-600); }
+.boolean-mark.is-no { color: var(--gray-400); }
 .filter-segment-label { display: flex; min-width: 0; align-items: center; justify-content: space-between; gap: 8px; font-weight: 650; }
 .filter-segment-label > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .filter-segment-count { display: grid; min-width: 24px; height: 24px; flex: 0 0 auto; place-items: center; border-radius: var(--radius-full); background: rgba(255, 255, 255, .78); color: var(--gray-700); font-size: 11px; }
