@@ -12,3 +12,11 @@ export function toBoothListQuery({ brandId, keyword, sourceType }: BoothFilters,
   const trimmed = keyword.trim();
   return { brandId, sourceType, page: page - 1, size, ...(trimmed ? { keyword: trimmed } : {}) };
 }
+
+export type BoothTab = "all" | "manual";
+
+/**
+ * 편집기를 저장하고 닫은 뒤 보여 줄 탭. 열거나 취소할 때는 탭을 건드리지 않는다.
+ * 신규 등록만 새 행이 보이는 수동 등록 탭으로 간다. 전체 부스 목록에는 다음 enrich 뒤에 반영된다.
+ */
+export const tabAfterSave = (tab: BoothTab, created: boolean): BoothTab => created ? "manual" : tab;
