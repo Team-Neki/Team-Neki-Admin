@@ -1,4 +1,4 @@
-import { Button, Card, Input, Select, Table, Tag, type TableProps } from "antd";
+import { Button, Card, Input, Select, Table, Tag, Typography, type TableProps } from "antd";
 import { useState } from "react";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
@@ -6,6 +6,8 @@ import type { Booth } from "../api/booth-api";
 import { toBoothListQuery, type BoothFilters, type BoothSourceType } from "../model/booth-list";
 import { useBooths } from "../model/useBooths";
 import type { useBrandOptions } from "../model/useBrandOptions";
+
+const { Text } = Typography;
 
 const SOURCE_OPTIONS: Array<{ label: string; value: BoothSourceType | "all" }> = [
   { label: "모든 출처", value: "all" },
@@ -30,7 +32,8 @@ export function AllBoothsTab({ brandOptions, onEditManual }: AllBoothsTabProps) 
   };
 
   const columns: TableProps<Booth>["columns"] = [
-    { title: "부스", render: (_, booth) => <div className="table-primary-link table-primary-static"><strong>{booth.name}</strong><span>{booth.brandName ?? "브랜드 없음"}</span></div> },
+    { title: "지점", dataIndex: "name", width: 220, render: (value: string) => <Text strong>{value}</Text> },
+    { title: "브랜드", dataIndex: "brandName", width: 160, render: (value: string | null) => value ?? <Text type="secondary">브랜드 없음</Text> },
     { title: "주소", dataIndex: "address", ellipsis: true, render: (value: string | null) => value || "-" },
     { title: "출처", dataIndex: "sourceType", width: 80, render: (value: BoothSourceType) => value === "MANUAL" ? <Tag color="orange">수동</Tag> : <Tag>수집</Tag> },
     { title: "지도 노출", dataIndex: "exposedOnMap", width: 110, render: (value: boolean) => !value && <Tag>지도 미노출</Tag> },
@@ -57,7 +60,7 @@ export function AllBoothsTab({ brandOptions, onEditManual }: AllBoothsTabProps) 
           columns={columns}
           dataSource={booths.data?.photoBooths}
           loading={booths.loading}
-          scroll={{ x: 860 }}
+          scroll={{ x: 1000 }}
           pagination={serverPagination(paging, booths.data?.totalCount, setPaging)}
         />
       )}
