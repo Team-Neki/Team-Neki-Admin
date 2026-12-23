@@ -13,6 +13,8 @@ export type ManualBooth = {
   latitude: number;
   createdAt: string;
   updatedAt: string;
+  /** Workflow 동기화로 지도 데이터에 이미 들어갔는지 */
+  reflectedOnMap: boolean;
 };
 
 export type ManualBoothPage = { totalCount: number; totalPages: number; manualPhotoBooths: ManualBooth[] };
@@ -24,6 +26,8 @@ type BrandPage = { totalPages: number; brandInfos: BrandOption[] };
 /** page 는 0부터 센다. 최근 등록 순. */
 export const fetchManualBooths = (query: { brandId?: number; page: number; size: number }, signal: AbortSignal) =>
   adminApi<ManualBoothPage>(BASE_PATH, { query, signal });
+
+export const fetchManualBooth = (id: number) => adminApi<ManualBooth>(`${BASE_PATH}/${id}`);
 
 export const createManualBooth = (body: ManualBoothCreateBody) => adminApi<null>(BASE_PATH, { method: "POST", body });
 

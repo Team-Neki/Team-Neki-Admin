@@ -1,0 +1,66 @@
+import { Button, Card, Input, Select, Table, Tag, type TableProps } from "antd";
+import { useState } from "react";
+import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
+import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
+import type { Booth } from "../api/booth-api";
+import { toBoothListQuery, type BoothFilters, type BoothSourceType } from "../model/booth-list";
+import { useBooths } from "../model/useBooths";
+import type { useBrandOptions } from "../model/useBrandOptions";
+
+const SOURCE_OPTIONS: Array<{ label: string; value: BoothSourceType | "all" }> = [
+  { label: "모든 출처", value: "all" },
+  { label: "수집", value: "COLLECTED" },
+  { label: "수동", value: "MANUAL" },
+];
+
+type AllBoothsTabProps = {
+  brandOptions: ReturnType<typeof useBrandOptions>;
+  onEditManual: (manualBoothId: number) => void;
+};
+
+export function AllBoothsTab({ brandOptions, onEditManual }: AllBoothsTabProps) {
+  const [filters, setFilters] = useState<BoothFilters>({ keyword: "" });
+  const [paging, setPaging] = useState(FIRST_PAGE);
+  const booths = useBooths(toBoothListQuery(filters, paging));
+  const { brands, loading: brandsLoading, error: brandsError, reload: reloadBrands } = brandOptions;
+  const error = booths.error ?? brandsError;
+  const filter = (patch: Partial<BoothFilters>) => {
+    setFilters((current) => ({ ...current, ...patch }));
+    setPaging((current) => ({ ...current, page: 1 }));
+  };
+
+  const columns: TableProps<Booth>["columns"] = [
+    { title: "부스", render: (_, booth) => <div className="table-primary-link table-primary-static"><strong>{booth.name}</strong><span>{booth.brandName ?? "브랜드 없음"}</span></div> },
+    { title: "주소", dataIndex: "address", ellipsis: true, render: (value: string | null) => value || "-" },
+    { title: "출처", dataIndex: "sourceType", width: 80, render: (value: BoothSourceType) => value === "MANUAL" ? <Tag color="orange">수동</Tag> : <Tag>수집</Tag> },
+    { title: "지도 노출", dataIndex: "exposedOnMap", width: 110, render: (value: boolean) => !value && <Tag>지도 미노출</Tag> },
+    { title: "작업", width: 80, render: (_, { sourceType, manualPhotoBoothId: id }) => sourceType === "MANUAL" && id !== null && <Button type="link" size="small" onClick={() => onEditManual(id)}>수정</Button> },
+  ];
+
+  return (
+    <Card className="content-card table-card">
+      <div className="toolbar">
+        <Input.Search placeholder="지점명" allowClear aria-label="지점명 검색" onSearch={(keyword) => filter({ keyword })} />
+        <Select
+          value={filters.brandId ?? "all"}
+          loading={brandsLoading}
+          showSearch={{ optionFilterProp: "label" }}
+          aria-label="브랜드 필터"
+          onChange={(value) => filter({ brandId: value === "all" ? undefined : Number(value) })}
+          options={[{ label: "모든 브랜드", value: "all" }, ...brands.map((brand) => ({ label: brand.name, value: brand.id }))]}
+        />
+        <Select<BoothSourceType | "all"> value={filters.sourceType ?? "all"} aria-label="출처 필터" onChange={(value) => filter({ sourceType: value === "all" ? undefined : value })} options={SOURCE_OPTIONS} />
+      </div>
+      {error ? <AdminApiStatePanel error={error} onRetry={() => { booths.reload(); reloadBrands(); }} /> : (
+        <Table
+          rowKey={(booth) => `${booth.platform}:${booth.idx}`}
+          columns={columns}
+          dataSource={booths.data?.photoBooths}
+          loading={booths.loading}
+          scroll={{ x: 860 }}
+          pagination={serverPagination(paging, booths.data?.totalCount, setPaging)}
+        />
+      )}
+    </Card>
+  );
+}
