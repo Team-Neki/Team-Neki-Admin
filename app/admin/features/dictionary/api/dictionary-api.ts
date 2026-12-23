@@ -4,6 +4,9 @@ export type Category = { id: number; name: string; keywordCount: number };
 
 export type KeywordBody = { keyword: string; synonyms: string[]; typos: string[]; abbreviations: string[] };
 export type KeywordItem = KeywordBody & { id: number; updatedAt: string };
+export type BulkKeywordRow = KeywordBody & { category: string };
+/** errors 가 있으면 아무것도 저장되지 않는다. row 는 요청 rows 의 1부터 센 순번. */
+export type BulkKeywordResult = { created: number; updated: number; errors: { row: number; message: string }[] };
 export type KeywordPage = { totalCount: number; totalPages: number; keywords: KeywordItem[] };
 
 export type VersionItem = {
@@ -65,6 +68,9 @@ export const createKeyword = (categoryId: number, body: KeywordBody) => adminApi
 
 /** 세 목록을 통째로 바꾼다. */
 export const updateKeyword = (id: number, body: KeywordBody) => adminApi<KeywordItem>(`${KEYWORDS}/${id}`, { method: "PUT", body });
+
+/** 카테고리 이름으로 찾고, 같은 카테고리에 같은 키워드가 있으면 세 목록을 통째로 바꾼다. 1~1000행. */
+export const bulkUpsertKeywords = (rows: BulkKeywordRow[]) => adminApi<BulkKeywordResult>(`${KEYWORDS}/bulk`, { method: "POST", body: { rows } });
 
 export const deleteKeyword = (id: number) => adminApi<null>(`${KEYWORDS}/${id}`, { method: "DELETE" });
 

@@ -1,6 +1,7 @@
 import { App } from "antd";
 import { AdminApiError } from "../../../shared/api/admin-api-client";
 import {
+  bulkUpsertKeywords,
   createCategory,
   createKeyword,
   createVersion,
@@ -10,6 +11,7 @@ import {
   renameCategory,
   updateKeyword,
   updatePublication,
+  type BulkKeywordRow,
   type PublicationSettings,
 } from "../api/dictionary-api";
 import { STALE_RESULT_CODES, toKeywordBody, type KeywordDraft } from "./dictionary";
@@ -21,10 +23,11 @@ import { STALE_RESULT_CODES, toKeywordBody, type KeywordDraft } from "./dictiona
 export function useDictionaryActions(onStale?: () => void) {
   const { message } = App.useApp();
 
-  const run = async <T>(request: () => Promise<T>, done: string) => {
+  const run = async <T>(request: () => Promise<T>, done: string | ((data: T) => string | undefined)) => {
     try {
       const data = await request();
-      message.success(done);
+      const text = typeof done === "string" ? done : done(data);
+      if (text) message.success(text);
       return { data };
     } catch (error) {
       message.error(error instanceof Error ? error.message : "요청을 처리하지 못했습니다.");
@@ -40,6 +43,8 @@ export function useDictionaryActions(onStale?: () => void) {
     saveKeyword: (categoryId: number, keywordId: number | undefined, draft: KeywordDraft) => keywordId === undefined
       ? run(() => createKeyword(categoryId, toKeywordBody(draft)), "키워드를 추가했습니다.")
       : run(() => updateKeyword(keywordId, toKeywordBody(draft)), "키워드를 수정했습니다."),
+    // 오류가 있으면 아무것도 저장되지 않으므로 성공 알림을 띄우지 않고 화면이 오류 목록을 보여 준다.
+    uploadKeywords: (rows: BulkKeywordRow[]) => run(() => bulkUpsertKeywords(rows), (data) => data.errors.length ? undefined : `키워드 ${data.created}개를 추가하고 ${data.updated}개를 수정했습니다.`),
     removeKeyword: (id: number) => run(() => deleteKeyword(id), "키워드를 삭제했습니다."),
     saveSettings: (patch: Partial<PublicationSettings>) => run(() => updatePublication(patch), "발행 설정을 저장했습니다."),
     createVersion: (note: string) => run(() => createVersion(note.trim()), "버전을 만들었습니다."),
