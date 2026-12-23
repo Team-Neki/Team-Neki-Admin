@@ -1,7 +1,7 @@
 import { App, Form, Input, Modal, Select } from "antd";
 import { useState } from "react";
 import type { KeywordItem } from "../api/dictionary-api";
-import { EMPTY_KEYWORD_DRAFT, VARIANT_FIELDS, toKeywordDraft, type KeywordDraft } from "../model/dictionary";
+import { EMPTY_KEYWORD_DRAFT, TERM_MAX, VARIANT_FIELDS, toKeywordDraft, type KeywordDraft } from "../model/dictionary";
 
 type KeywordEditorModalProps = {
   target?: KeywordItem;
@@ -41,7 +41,7 @@ export function KeywordEditorModal({ target, onSubmit, onClose }: KeywordEditorM
     >
       <Form layout="vertical" requiredMark={false}>
         <Form.Item label="키워드" required>
-          <Input value={draft.keyword} aria-label="키워드" onChange={(event) => setDraft({ ...draft, keyword: event.target.value })} />
+          <Input value={draft.keyword} maxLength={TERM_MAX} aria-label="키워드" onChange={(event) => setDraft({ ...draft, keyword: event.target.value })} />
         </Form.Item>
         {/* 목록 없이 입력한 값만 태그로 남긴다. Enter 나 포커스 이동으로 추가된다. */}
         {VARIANT_FIELDS.map(({ key, label }) => (

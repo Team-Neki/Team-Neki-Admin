@@ -4,7 +4,7 @@ import { useState } from "react";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import type { Category, KeywordItem } from "../api/dictionary-api";
-import { VARIANT_FIELDS, formatDateTime, type KeywordDraft } from "../model/dictionary";
+import { CATEGORY_NAME_MAX, VARIANT_FIELDS, formatDateTime, type KeywordDraft } from "../model/dictionary";
 import { useDictionaryActions } from "../model/useDictionaryActions";
 import { useCategories, useKeywords } from "../model/useDictionaryQueries";
 import { KeywordEditorModal } from "./KeywordEditorModal";
@@ -18,7 +18,6 @@ const termTags = (terms: string[]) => terms.length
 
 export function KeywordTab() {
   const { modal } = App.useApp();
-  const actions = useDictionaryActions();
   const categories = useCategories();
   const [activeId, setActiveId] = useState<number>();
   const [query, setQuery] = useState("");
@@ -30,6 +29,13 @@ export function KeywordTab() {
   const active = list.find((category) => category.id === activeId) ?? list[0];
   const keywords = useKeywords(active?.id, query, paging);
   const rows = keywords.data?.keywords ?? [];
+  // 열린 편집 모달은 지난 값을 들고 있으므로 닫고 목록부터 다시 읽는다.
+  const actions = useDictionaryActions(() => {
+    setEditing(undefined);
+    setCategoryModal(undefined);
+    keywords.reload();
+    categories.reload();
+  });
 
   const firstPage = () => setPaging((current) => ({ ...current, page: 1 }));
   const selectCategory = (id: number | undefined) => { setActiveId(id); firstPage(); };
@@ -124,6 +130,7 @@ export function KeywordTab() {
           okText={categoryModal === "add" ? "추가" : "저장"}
           initialValue={categoryModal === "rename" ? active?.name : ""}
           required
+          maxLength={CATEGORY_NAME_MAX}
           onSubmit={submitCategory}
           onClose={() => setCategoryModal(undefined)}
         />

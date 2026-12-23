@@ -5,7 +5,10 @@ import { formatDateTime, toSettingsPatch } from "../model/dictionary";
 
 const { Text } = Typography;
 
+// 서버는 1~1440분을 받는다.
 const INTERVAL_OPTIONS = [
+  { value: 1, label: "1분" },
+  { value: 5, label: "5분" },
   { value: 10, label: "10분" },
   { value: 30, label: "30분" },
   { value: 60, label: "1시간" },
@@ -25,6 +28,9 @@ export function PublicationSettingsCard({ publication, onSave }: PublicationSett
   const [draft, setDraft] = useState<PublicationSettings>(publication);
   const [saving, setSaving] = useState(false);
   const patch = toSettingsPatch(publication, draft);
+  // API 로 목록에 없는 주기를 넣었으면 그 값도 선택지에 보여준다.
+  const current = publication.scheduleIntervalMinutes;
+  const intervalOptions = INTERVAL_OPTIONS.some((option) => option.value === current) ? INTERVAL_OPTIONS : [...INTERVAL_OPTIONS, { value: current, label: `${current}분` }];
 
   const save = async () => {
     if (!patch) return;
@@ -44,7 +50,7 @@ export function PublicationSettingsCard({ publication, onSave }: PublicationSett
             <Switch checked={draft.scheduleEnabled} aria-label="스케줄" onChange={(scheduleEnabled) => setDraft({ ...draft, scheduleEnabled })} />
           </Form.Item>
           <Form.Item label="주기">
-            <Select value={draft.scheduleIntervalMinutes} options={INTERVAL_OPTIONS} aria-label="주기" style={{ width: 120 }} onChange={(scheduleIntervalMinutes) => setDraft({ ...draft, scheduleIntervalMinutes })} />
+            <Select value={draft.scheduleIntervalMinutes} options={intervalOptions} aria-label="주기" style={{ width: 120 }} onChange={(scheduleIntervalMinutes) => setDraft({ ...draft, scheduleIntervalMinutes })} />
           </Form.Item>
         </Flex>
       </Form>

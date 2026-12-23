@@ -9,6 +9,13 @@ export const VARIANT_FIELDS = [
   { key: "abbreviations", label: "축약어" },
 ] as const;
 
+/** 대상이 없어졌거나(D-04) 동시 수정·삭제에 밀린(D-25) 응답. 409 D-21(중복)과는 resultCode 로만 구분된다. */
+export const STALE_RESULT_CODES = ["D-04", "D-25"];
+
+/** 서버 계약: 카테고리 이름 1~50자, 키워드·변형어 1~100자. */
+export const CATEGORY_NAME_MAX = 50;
+export const TERM_MAX = 100;
+
 export const EMPTY_KEYWORD_DRAFT: KeywordDraft = { keyword: "", synonyms: [], typos: [], abbreviations: [] };
 
 export const toKeywordDraft = ({ keyword, synonyms, typos, abbreviations }: KeywordItem): KeywordDraft => ({ keyword, synonyms, typos, abbreviations });

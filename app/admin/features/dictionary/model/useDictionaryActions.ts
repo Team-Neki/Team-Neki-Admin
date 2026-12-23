@@ -1,4 +1,5 @@
 import { App } from "antd";
+import { AdminApiError } from "../../../shared/api/admin-api-client";
 import {
   createCategory,
   createKeyword,
@@ -11,10 +12,13 @@ import {
   updatePublication,
   type PublicationSettings,
 } from "../api/dictionary-api";
-import { toKeywordBody, type KeywordDraft } from "./dictionary";
+import { STALE_RESULT_CODES, toKeywordBody, type KeywordDraft } from "./dictionary";
 
-/** 사전·발행 변경 요청과 결과 알림. 실패하면 서버 메시지를 띄우고 undefined 를 돌려줘 입력 모달이 열린 채로 남는다. */
-export function useDictionaryActions() {
+/**
+ * 사전·발행 변경 요청과 결과 알림. 실패하면 서버 메시지를 띄우고 undefined 를 돌려줘 입력 모달이 열린 채로 남는다.
+ * 대상이 이미 지워졌거나(D-04) 다른 요청이 먼저 바꿨으면(D-25) onStale 로 화면이 목록을 다시 읽게 한다.
+ */
+export function useDictionaryActions(onStale?: () => void) {
   const { message } = App.useApp();
 
   const run = async <T>(request: () => Promise<T>, done: string) => {
@@ -24,6 +28,7 @@ export function useDictionaryActions() {
       return { data };
     } catch (error) {
       message.error(error instanceof Error ? error.message : "요청을 처리하지 못했습니다.");
+      if (error instanceof AdminApiError && error.code && STALE_RESULT_CODES.includes(error.code)) onStale?.();
       return undefined;
     }
   };
