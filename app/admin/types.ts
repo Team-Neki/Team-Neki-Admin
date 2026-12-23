@@ -81,16 +81,6 @@ export type NotificationRecord = NotificationDraft & {
   failureReason?: string;
 };
 
-/** 검색어 별칭을 원 단어로 정규화하기 위한 화면 전용 사전 모델입니다. */
-export type DictionaryRecord = {
-  id: string;
-  canonicalTerm: string;
-  allowedTerms: string[];
-  updatedAt: string;
-};
-
-export type DictionaryDraft = Omit<DictionaryRecord, "id" | "updatedAt">;
-
 export type AnalyticsEventParameter = {
   name: string;
   description: string;
@@ -157,7 +147,6 @@ export type QrParsingRule = {
 
 export type AdminSnapshot = {
   notifications: NotificationRecord[];
-  dictionaries: DictionaryRecord[];
   analyticsEvents: AnalyticsEventRecord[];
 };
 
@@ -172,7 +161,6 @@ export interface AdminAdapter {
   estimateAudience(draft: NotificationDraft): Promise<number>;
   sendNotification(draft: NotificationDraft, expectedRecipients: number): Promise<NotificationRecord>;
   cancelNotification(id: string): Promise<NotificationRecord>;
-  saveDictionary(draft: DictionaryDraft, id?: string): Promise<DictionaryRecord>;
   refreshAnalytics(query: AnalyticsMetricsQuery): Promise<AnalyticsRefreshResult>;
 }
 export type BrandNewsPostFailure = {
@@ -302,4 +290,63 @@ export type InstagramStoriesSnapshot = {
   stories: InstagramStoryMetric[];
   nextCursor: string | null;
   warnings: string[];
+};
+
+// 핵심 지표: 서버가 Amplitude에서 받아 계산까지 끝낸 스냅샷
+export type KeyMetricsTab = "map" | "pose" | "archiving";
+export type KeyMetricsUnit = "day" | "week" | "month";
+export type KeyMetricsSeriesKey =
+  | "active" | "installs" | "map_view" | "pose_view" | "archiving_view"
+  | "booth_select" | "pose_detail_click" | "photo_upload"
+  | "search_view" | "search_result" | "search_pick";
+export type KeyMetricsPeriod = { period: string; partial: boolean; values: Record<KeyMetricsSeriesKey, number> };
+export type KeyMetricsLabelValue = { label: string; value: number };
+export type KeyMetricsFunnel = { tab: KeyMetricsTab; steps: Array<{ step: string; users: number; pctFirst: number }> };
+export type KeyMetricsRetention = { tab: KeyMetricsTab; startUsers: number; rows: Array<{ n: number; retained: number; pct: number }> };
+
+export type KeyMetricsGoalSide = { value: number | null; num: number | null; den: number };
+export type KeyMetricsGoal = {
+  label: string;
+  why: string;
+  format: "rate" | "avg" | "time";
+  better: "up" | "down";
+  target: number | null;
+  unit: "명" | "회";
+  before: KeyMetricsGoalSide;
+  after: KeyMetricsGoalSide;
+  weeks: Array<{ period: string; partial: boolean; value: number | null }>;
+};
+export type KeyMetricsRelease = {
+  date: string;
+  name: string;
+  note: string;
+  before: [string, string];
+  after: [string, string];
+  goals: KeyMetricsGoal[];
+  unmeasured: string[];
+};
+
+export type KeyMetricsSnapshot = {
+  syncedAt: string;
+  today: string;
+  last30: [string, string];
+  series: Record<KeyMetricsUnit, KeyMetricsPeriod[]>;
+  funnels: KeyMetricsFunnel[];
+  retention: Record<"week" | "month", KeyMetricsRetention[]>;
+  searchDaily: Array<{ period: string; matched: number; unmatched: number }>;
+  brands: KeyMetricsLabelValue[];
+  people: KeyMetricsLabelValue[];
+  failedQueries: KeyMetricsLabelValue[];
+  search30: { matched: number; unmatched: number };
+  hourly: Array<{ dow: number; hour: number; avg: number }>;
+  platforms: KeyMetricsLabelValue[];
+  releaseMarkers: Array<{ date: string; name: string }>;
+  releases: KeyMetricsRelease[];
+};
+
+export type KeyMetricsStatus = {
+  data: KeyMetricsSnapshot | null;
+  syncing: boolean;
+  lastError: string | null;
+  cooldownRemaining: number;
 };

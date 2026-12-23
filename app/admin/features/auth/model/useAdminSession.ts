@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { authenticatedFetch, SESSION_REJECTED_EVENT } from "../../../shared/api/authenticated-fetch";
 import { AUTH_CHANNEL, loginDestination } from "./auth-navigation";
 
-// Spring 세션은 30분 유휴 만료다. 주기 조회는 세션을 계속 연장하므로 하지 않고, 탭 복귀 때만 확인한다.
+// Spring 세션은 24시간 유휴 만료다. 주기 조회는 세션을 계속 연장하므로 하지 않고, 탭 복귀 때만 확인한다.
 export function useAdminSession() {
   const [blocked, setBlocked] = useState(false);
   useEffect(() => {

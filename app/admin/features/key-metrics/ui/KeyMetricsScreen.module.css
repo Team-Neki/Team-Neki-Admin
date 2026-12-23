@@ -1,0 +1,60 @@
+.status { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 16px; }
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.loading { display: flex; justify-content: center; padding: 80px 0; }
+.grid3, .grid2 { display: grid; gap: 16px; }
+.grid3 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); }
+.grid2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 420px), 1fr)); }
+
+.cardTitle { font-size: 16px; font-weight: 700; margin: 0; color: var(--gray-900); }
+.caption { display: block; font-size: 13px; margin: 2px 0 12px; }
+.big { font-size: 32px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 4px 0 0; line-height: 1.2; }
+.change, .good, .bad { font-size: 13px; margin: 4px 0 0; font-variant-numeric: tabular-nums; }
+.change { color: var(--gray-600); }
+.good { color: var(--green-600); font-weight: 700; }
+.bad { color: var(--primary-500); font-weight: 700; }
+.tile .more { padding: 0; margin-top: 8px; }
+.subhead { font-size: 18px; font-weight: 800; margin: 16px 0 0; }
+.collapse { background: #fff; }
+
+.pickRow { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.pick { min-width: 220px; }
+.verdict { font-size: 16px; margin: 12px 0 0; }
+.goal { display: flex; flex-direction: column; }
+.beforeAfter { font-size: 28px; font-weight: 800; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; margin: 4px 0 0; }
+.beforeAfter span { color: var(--gray-300); font-weight: 700; }
+.drop { font-size: 13px; color: var(--primary-500); margin: 12px 0 0; }
+.empty { color: var(--gray-500); font-size: 13px; }
+
+.chart { position: relative; width: 100%; margin: 4px 0 8px; }
+.chart svg { display: block; overflow: visible; }
+.gridLine { stroke: var(--gray-50); }
+.tick { font-size: 11px; fill: var(--gray-500); font-variant-numeric: tabular-nums; }
+.marker { stroke: var(--gray-300); stroke-dasharray: 3 3; }
+.markerLabel { font-size: 11px; fill: var(--gray-500); }
+.seriesLabel { font-size: 12px; font-weight: 600; }
+.hoverLine { stroke: var(--gray-100); }
+.tooltip { position: absolute; top: 0; pointer-events: none; background: #fff; border: 1px solid var(--gray-50); border-radius: var(--radius-sm); box-shadow: var(--shadow-card); padding: 8px 10px; font-size: 12px; display: flex; flex-direction: column; gap: 2px; min-width: 120px; }
+.tooltip i { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 6px; }
+
+.barList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.barList li { display: grid; grid-template-columns: minmax(64px, 38%) 1fr auto; align-items: center; gap: 8px; font-size: 13px; }
+.barLabel { color: var(--gray-700); text-align: right; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.barTrack { height: 18px; }
+.barTrack span { display: block; height: 100%; min-width: 2px; border-radius: 4px; }
+.barValue { color: var(--gray-700); font-variant-numeric: tabular-nums; white-space: nowrap; }
+
+.heatmap { display: grid; grid-template-columns: 20px repeat(24, 1fr); gap: 2px; font-size: 11px; color: var(--gray-500); }
+.heatHour { text-align: left; white-space: nowrap; overflow: visible; }
+.heatDay { line-height: 20px; }
+.heatCell { height: 20px; border-radius: 3px; background: var(--primary-400); }
+
+.lede { font-size: 16px; color: var(--gray-700); margin: -4px 0 16px; }
+.cardHead { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-bottom: 4px; }
+.kpis { display: flex; gap: 32px; flex-wrap: wrap; }
+.hint { font-size: 13px; color: var(--gray-500); margin: 4px 0 0; }
+.grid2 > div > .cardHead { margin-top: 20px; }
+.pill { display: inline-block; font-size: 12px; font-weight: 700; color: var(--primary-700); background: #fff0ee; border-radius: 999px; padding: 2px 8px; vertical-align: middle; margin-left: 6px; }
+.unmeasured { margin: 0; padding-left: 18px; color: var(--gray-600); font-size: 13px; }
+.glossary { margin: 0; display: grid; grid-template-columns: max-content 1fr; gap: 6px 16px; font-size: 13px; }
+.glossary dt { font-weight: 700; color: var(--gray-900); }
+.glossary dd { margin: 0; color: var(--gray-700); }

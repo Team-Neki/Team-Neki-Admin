@@ -18,7 +18,7 @@ export class AdminApiError extends Error {
 type QueryValue = string | number | boolean | null | undefined;
 
 type AdminApiRequest = {
-  method?: "GET" | "POST" | "PATCH" | "DELETE";
+  method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   query?: Record<string, QueryValue>;
   body?: unknown;
   signal?: AbortSignal;
