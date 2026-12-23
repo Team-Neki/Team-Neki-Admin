@@ -8,6 +8,7 @@ import { useState } from "react";
 import { adminImageUrl } from "../../../shared/api/admin-api-client";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { AdminPageHeader } from "../../../shared/ui/AdminPageHeader";
+import { BooleanMark } from "../../../shared/ui/BooleanMark";
 import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import { deleteBrand, type BrandInfo } from "../api/brand-api";
 import { toBrandListParams, type BrandMapFilter, type BrandQrFilter } from "../model/brand-form";
@@ -16,17 +17,13 @@ import { BrandEditorModal } from "./BrandEditorModal";
 
 const { Text, Title } = Typography;
 
-function BrandBooleanMark({ value, yesLabel, noLabel }: { value: boolean; yesLabel: string; noLabel: string }) {
-  return <span className={`brand-boolean-mark ${value ? "is-yes" : "is-no"}`} aria-label={value ? yesLabel : noLabel}>{value ? "O" : "X"}</span>;
-}
-
 const qrFilterOptions = [
-  { value: "supported" as const, label: <BrandBooleanMark value yesLabel="QR 지원" noLabel="QR 미지원" /> },
-  { value: "unsupported" as const, label: <BrandBooleanMark value={false} yesLabel="QR 지원" noLabel="QR 미지원" /> },
+  { value: "supported" as const, label: <BooleanMark value yesLabel="QR 지원" noLabel="QR 미지원" /> },
+  { value: "unsupported" as const, label: <BooleanMark value={false} yesLabel="QR 지원" noLabel="QR 미지원" /> },
 ];
 const mapFilterOptions = [
-  { value: "visible" as const, label: <BrandBooleanMark value yesLabel="지도 표시" noLabel="지도 미표시" /> },
-  { value: "hidden" as const, label: <BrandBooleanMark value={false} yesLabel="지도 표시" noLabel="지도 미표시" /> },
+  { value: "visible" as const, label: <BooleanMark value yesLabel="지도 표시" noLabel="지도 미표시" /> },
+  { value: "hidden" as const, label: <BooleanMark value={false} yesLabel="지도 표시" noLabel="지도 미표시" /> },
 ];
 
 export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }) {
@@ -64,9 +61,9 @@ export function BrandScreen({ onOpenQrParsing }: { onOpenQrParsing: () => void }
   const columns: TableProps<BrandInfo>["columns"] = [
     { title: "로고", dataIndex: "storageKey", width: 72, render: (value: string | null, brand) => value ? <Image src={adminImageUrl(value)} alt={brand.name} width={40} height={40} preview={false} styles={{ image: { objectFit: "contain" } }} /> : <Text type="secondary">-</Text> },
     { title: "브랜드", render: (_, brand) => <div className="table-primary-link table-primary-static"><strong>{brand.name}</strong><span>{brand.code}</span></div> },
-    { title: "Android QR", width: 110, align: "center", render: (_, brand) => <BrandBooleanMark value={brand.supportAndroidQr} yesLabel="Android QR 가능" noLabel="Android QR 불가" /> },
-    { title: "iOS QR", width: 100, align: "center", render: (_, brand) => <BrandBooleanMark value={brand.supportIosQr} yesLabel="iOS QR 가능" noLabel="iOS QR 불가" /> },
-    { title: "지도 표시", width: 100, align: "center", render: (_, brand) => <BrandBooleanMark value={brand.exposeToMap} yesLabel="지도 표시" noLabel="지도 미표시" /> },
+    { title: "Android QR", width: 110, align: "center", render: (_, brand) => <BooleanMark value={brand.supportAndroidQr} yesLabel="Android QR 가능" noLabel="Android QR 불가" /> },
+    { title: "iOS QR", width: 100, align: "center", render: (_, brand) => <BooleanMark value={brand.supportIosQr} yesLabel="iOS QR 가능" noLabel="iOS QR 불가" /> },
+    { title: "지도 표시", width: 100, align: "center", render: (_, brand) => <BooleanMark value={brand.exposeToMap} yesLabel="지도 표시" noLabel="지도 미표시" /> },
     { title: "최근 수정일", dataIndex: "updatedAt", width: 130, responsive: ["lg"] },
     { title: "작업", width: 120, render: (_, brand) => <Space size={0}><Button type="link" size="small" onClick={() => setEditing(brand)}>수정</Button><Button type="link" size="small" danger onClick={() => confirmDelete(brand)}>삭제</Button></Space> },
   ];

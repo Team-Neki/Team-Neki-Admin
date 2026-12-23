@@ -1,6 +1,7 @@
 import { Button, Card, Input, Select, Table, Tag, Typography, type TableProps } from "antd";
 import { useState } from "react";
 import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
+import { BooleanMark } from "../../../shared/ui/BooleanMark";
 import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import type { Booth } from "../api/booth-api";
 import { toBoothListQuery, type BoothFilters, type BoothSourceType } from "../model/booth-list";
@@ -32,11 +33,12 @@ export function AllBoothsTab({ brandOptions, onEditManual }: AllBoothsTabProps) 
   };
 
   const columns: TableProps<Booth>["columns"] = [
-    { title: "지점", dataIndex: "name", width: 220, render: (value: string) => <Text strong>{value}</Text> },
     { title: "브랜드", dataIndex: "brandName", width: 160, render: (value: string | null) => value ?? <Text type="secondary">브랜드 없음</Text> },
+    { title: "지점", dataIndex: "name", width: 220, render: (value: string) => <Text strong>{value}</Text> },
     { title: "주소", dataIndex: "address", ellipsis: true, render: (value: string | null) => value || "-" },
     { title: "출처", dataIndex: "sourceType", width: 80, render: (value: BoothSourceType) => value === "MANUAL" ? <Tag color="orange">수동</Tag> : <Tag>수집</Tag> },
-    { title: "지도 노출", dataIndex: "exposedOnMap", width: 110, render: (value: boolean) => !value && <Tag>지도 미노출</Tag> },
+    // 지점이 아니라 브랜드의 exposeToMap 이다. 브랜드 없는 지점은 false 로 오므로 따로 표시한다.
+    { title: "브랜드 지도 표시", width: 130, align: "center", render: (_, booth) => booth.brandId === null ? <Text type="secondary">-</Text> : <BooleanMark value={booth.exposedOnMap} yesLabel="지도 표시" noLabel="지도 미표시" /> },
     { title: "작업", width: 80, render: (_, { sourceType, manualPhotoBoothId: id }) => sourceType === "MANUAL" && id !== null && <Button type="link" size="small" onClick={() => onEditManual(id)}>수정</Button> },
   ];
 
@@ -60,7 +62,7 @@ export function AllBoothsTab({ brandOptions, onEditManual }: AllBoothsTabProps) 
           columns={columns}
           dataSource={booths.data?.photoBooths}
           loading={booths.loading}
-          scroll={{ x: 1000 }}
+          scroll={{ x: 1020 }}
           pagination={serverPagination(paging, booths.data?.totalCount, setPaging)}
         />
       )}
