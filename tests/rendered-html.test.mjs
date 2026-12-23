@@ -253,9 +253,6 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(css, /--primary-400:\s*#f55243/);
   assert.match(css, /--radius-lg:\s*16px/);
   assert.match(css, /Pretendard/);
-  assert.match(css, /\.brand-filter-heading \{[^}]*min-height: 32px/);
-  assert.match(css, /\.brand-filter-reset\.is-placeholder \{ visibility: hidden; \}/);
-  assert.match(css, /\.brand-filter-row \{[^}]*grid-template-columns: 96px minmax\(0, 1fr\)/);
   assert.match(css, /\.boolean-mark\.is-yes/);
   assert.match(css, /\.boolean-mark\.is-no/);
   assert.doesNotMatch(css, /\.pose-filter-segment/);
@@ -265,7 +262,7 @@ test("keeps the Neki design foundation and API adapter boundary explicit", async
   assert.match(css, /\.instagram-chart-column:focus-visible/);
   assert.match(css, /\.instagram-content-cell/);
   assert.match(css, /\.qr-parsing-card/);
-  assert.doesNotMatch(css, /\.brand-filter-segmented\b|\.brand-filter-segment-item\b|\.brand-filter-options\b|\.brand-filter-option\b|\.pose-filter-button\b/);
+  assert.doesNotMatch(css, /\.brand-filter-[\w-]+|\.brand-search-bar\b|\.pose-filter-button\b/);
   assert.doesNotMatch(css, /\.command-(?:trigger|modal|list)\b|\.shortcut\b/);
   assert.match(layout, /images:\s*\["\/og\.png"\]/);
   assert.match(packageJson, /"antd":/);

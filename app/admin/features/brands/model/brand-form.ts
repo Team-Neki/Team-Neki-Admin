@@ -1,23 +1,22 @@
 // 타입만 가져온다. Node 테스트가 이 모듈을 직접 불러오므로 런타임 import 를 두지 않는다.
 import type { BrandCreateBody, BrandInfo, BrandListParams, BrandPatchBody } from "../api/brand-api";
 
-export type BrandQrFilter = "supported" | "unsupported";
-export type BrandMapFilter = "visible" | "hidden";
+/** 드롭다운 단일 선택. all 이면 서버에 조건을 보내지 않는다. */
+export type BrandFlagFilter = "all" | "yes" | "no";
 export type BrandDraft = Pick<BrandInfo, "name" | "code" | "supportAndroidQr" | "supportIosQr" | "exposeToMap">;
 
 export const EMPTY_BRAND_DRAFT: BrandDraft = { name: "", code: "", supportAndroidQr: false, supportIosQr: false, exposeToMap: false };
 
 const FLAG_KEYS = ["supportAndroidQr", "supportIosQr", "exposeToMap"] as const;
 
-// 한쪽만 고르면 그 값으로, 둘 다 고르거나 고르지 않으면 필터를 보내지 않는다.
-const pickFlag = <T extends string>(values: T[], yes: T) => values.length === 1 ? values[0] === yes : undefined;
+const toFlag = (filter: BrandFlagFilter) => filter === "all" ? undefined : filter === "yes";
 
 /** 화면의 1부터 시작하는 페이지와 필터를 서버 조회 조건으로 바꾼다. */
-export function toBrandListParams({ keyword, qrFilters, mapFilters, page, size }: { keyword: string; qrFilters: BrandQrFilter[]; mapFilters: BrandMapFilter[]; page: number; size: number }): BrandListParams {
+export function toBrandListParams({ keyword, qr, map, page, size }: { keyword: string; qr: BrandFlagFilter; map: BrandFlagFilter; page: number; size: number }): BrandListParams {
   const paging = { page: page - 1, size };
   const trimmed = keyword.trim();
   if (trimmed) return { keyword: trimmed, ...paging };
-  return { supportsQr: pickFlag(qrFilters, "supported"), exposeToMap: pickFlag(mapFilters, "visible"), ...paging };
+  return { supportsQr: toFlag(qr), exposeToMap: toFlag(map), ...paging };
 }
 
 export const toBrandDraft = ({ name, code, supportAndroidQr, supportIosQr, exposeToMap }: BrandInfo): BrandDraft => ({ name, code, supportAndroidQr, supportIosQr, exposeToMap });
