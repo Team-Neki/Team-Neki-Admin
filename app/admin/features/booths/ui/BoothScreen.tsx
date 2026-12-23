@@ -6,6 +6,7 @@ import { AdminApiStatePanel } from "../../../shared/ui/AdminApiStatePanel";
 import { AdminPageHeader } from "../../../shared/ui/AdminPageHeader";
 import { FIRST_PAGE, serverPagination } from "../../../shared/ui/server-pagination";
 import type { ManualBooth } from "../api/manual-booth-api";
+import { tabAfterSave, type BoothTab } from "../model/booth-list";
 import { brandName, validateDraft, type ManualBoothDraft } from "../model/manual-booth";
 import { useBrandOptions } from "../model/useBrandOptions";
 import { useManualBoothMutations } from "../model/useManualBoothMutations";
@@ -18,7 +19,7 @@ const SYNC_NOTE = "지도·검색에는 다음 동기화 후 반영됩니다.";
 
 export function BoothScreen() {
   const { message, modal } = App.useApp();
-  const [tab, setTab] = useState("all");
+  const [tab, setTab] = useState<BoothTab>("all");
   const [brandId, setBrandId] = useState<number>();
   const [paging, setPaging] = useState(FIRST_PAGE);
   const [editor, setEditor] = useState<ManualBooth | "new">();
@@ -29,10 +30,11 @@ export function BoothScreen() {
   const rows = booths.data?.manualPhotoBooths ?? [];
   const error = booths.error ?? brandsError;
 
-  const openNew = () => { setTab("manual"); setEditor("new"); };
+  // 편집기는 목록을 숨기기만 하므로 열 때 탭을 바꾸지 않는다. 취소하면 열기 전 탭·필터·페이지로 돌아온다.
+  const openNew = () => setEditor("new");
   // 응답을 기다리는 사이 다른 편집기를 열었으면 덮어쓰지 않는다.
   const editFromAll = (id: number) => load(id).then(
-    (booth) => { setTab("manual"); setEditor((current) => current ?? booth); },
+    (booth) => { setEditor((current) => current ?? booth); },
     (loadError: Error) => { message.error(loadError.message); },
   );
 
@@ -49,6 +51,7 @@ export function BoothScreen() {
       if (await save(initial, draft)) {
         message.success(`${initial ? "부스 정보를 수정했습니다." : "신규 부스를 등록했습니다."} ${SYNC_NOTE}`);
         booths.reload();
+        setTab((current) => tabAfterSave(current, !initial));
       }
       setEditor(undefined);
     } catch (saveError) {
@@ -85,7 +88,7 @@ export function BoothScreen() {
       {editor && <ManualBoothEditor key={editor === "new" ? "new" : editor.id} brands={brands} brandsLoading={brandsLoading} initial={editor === "new" ? undefined : editor} saving={saving} onSubmit={submit} onCancel={closeEditor} />}
       <div hidden={Boolean(editor)}>
         <AdminPageHeader title="부스 관리" action={<Button type="primary" onClick={openNew}>신규 부스 등록</Button>} />
-        <Tabs activeKey={tab} onChange={setTab} className="page-tabs" items={[
+        <Tabs activeKey={tab} onChange={(key) => setTab(key as BoothTab)} className="page-tabs" items={[
           { key: "all", label: "전체 부스", children: <AllBoothsTab brandOptions={brandOptions} onEditManual={editFromAll} /> },
           { key: "manual", label: "수동 등록", children: (
             <Card className="content-card table-card">
