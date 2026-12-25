@@ -5,10 +5,10 @@ import { formatDateTime, toSettingsPatch } from "../model/dictionary";
 
 const { Text } = Typography;
 
-// 서버는 1~1440분을 받지만 스케줄 실행(Prefect)이 매시 정각뿐이라 1시간 미만은 1시간처럼 동작한다.
+// 서버는 1~1440분을 받지만 스케줄 실행(Prefect)이 2시간마다라 주기는 2시간 단위로 올림된다.
 const INTERVAL_OPTIONS = [
-  { value: 60, label: "1시간" },
-  { value: 180, label: "3시간" },
+  { value: 120, label: "2시간" },
+  { value: 240, label: "4시간" },
   { value: 360, label: "6시간" },
   { value: 720, label: "12시간" },
   { value: 1440, label: "1일" },
