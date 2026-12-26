@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from "react";
 import { PAGE_SIZE_OPTIONS } from "../../../shared/ui/server-pagination";
-import { parseHiddenFilter } from "./collaboration";
+import { parseHiddenFilter, parseStatusFilter } from "./collaboration";
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
@@ -25,6 +25,7 @@ export function useBrandNewsFilters() {
     detailId: positiveInteger(params.get("newsId")),
     brand: params.get("newsBrand") ?? "all",
     hidden: parseHiddenFilter(params.get("newsHidden")),
+    status: parseStatusFilter(params.get("newsStatus")),
     page: positiveInteger(params.get("newsPage")) ?? 1,
     size: size && PAGE_SIZE_OPTIONS.includes(size) ? size : PAGE_SIZE_OPTIONS[0],
     update(values: Record<string, string>, replace = false) {
