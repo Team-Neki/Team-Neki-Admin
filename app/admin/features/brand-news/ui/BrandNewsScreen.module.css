@@ -1,6 +1,7 @@
 .filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 20px 20px 0; }
 .brand { min-width: 168px; }
 .hidden { min-width: 120px; }
+.status { min-width: 120px; }
 .search { width: min(340px, 100%); }
 .summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 16px; padding-inline: 20px; }
 .gridRegion { min-height: 360px; padding: 0 20px 20px; }
@@ -63,7 +64,7 @@
 @media (max-width: 1180px) { .detailLayout { gap: 24px; } }
 @media (max-width: 680px) {
   .filters { flex-direction: column; }
-  .brand, .hidden, .search { width: 100%; }
+  .brand, .hidden, .status, .search { width: 100%; }
   .detailLayout { grid-template-columns: minmax(0, 1fr); }
   .detailCard :global(.ant-card-body) { padding: 16px; }
   .hero { height: clamp(240px, 50svh, 480px); }

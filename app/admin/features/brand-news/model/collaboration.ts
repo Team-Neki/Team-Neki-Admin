@@ -15,12 +15,20 @@ export const hiddenOptions: Array<{ value: HiddenFilter; label: string }> = [
 ];
 export const parseHiddenFilter = (value: string | null): HiddenFilter => value === "visible" || value === "hidden" ? value : "all";
 
+export type StatusFilter = CollaborationStatus | "all";
+export const statusOptions: Array<{ value: StatusFilter; label: string }> = [
+  { value: "all", label: "상태 전체" },
+  ...(["ONGOING", "UPCOMING", "END"] as const).map((value) => ({ value, label: statusLabel[value] })),
+];
+export const parseStatusFilter = (value: string | null): StatusFilter => value && Object.hasOwn(statusLabel, value) ? value as CollaborationStatus : "all";
+
 /** 화면 필터를 서버 쿼리로 바꾼다. 페이지는 화면 기준 1부터, 서버는 0부터다. */
-export function toListParams({ brand, hidden, keyword, page, size }: { brand: string; hidden: HiddenFilter; keyword: string; page: number; size: number }): CollaborationListParams {
+export function toListParams({ brand, hidden, status, keyword, page, size }: { brand: string; hidden: HiddenFilter; status: StatusFilter; keyword: string; page: number; size: number }): CollaborationListParams {
   const brandId = Number(brand);
   return {
     brandId: Number.isSafeInteger(brandId) && brandId > 0 ? brandId : undefined,
     hidden: hidden === "all" ? undefined : hidden === "hidden",
+    status: status === "all" ? undefined : status,
     keyword: keyword.trim() || undefined,
     page: page - 1,
     size,

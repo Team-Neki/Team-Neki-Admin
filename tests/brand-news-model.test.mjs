@@ -1,16 +1,21 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import { displayTitle, findDraftError, formatPeriod, toAdminValues, toDraft, toListParams } from "../app/admin/features/brand-news/model/collaboration.ts";
+import { displayTitle, findDraftError, formatPeriod, parseStatusFilter, toAdminValues, toDraft, toListParams } from "../app/admin/features/brand-news/model/collaboration.ts";
 
 const collected = { title: "수집 제목", excerpt: "수집 본문", startDate: "2026-12-01", endDate: "2026-12-31" };
 const noAdmin = { hidden: false, title: null, excerpt: null, period: null };
 
 test("list params send 0-based pages and drop the 'all' filters", () => {
-  assert.deepEqual(toListParams({ brand: "all", hidden: "all", keyword: "  ", page: 1, size: 20 }), { brandId: undefined, hidden: undefined, keyword: undefined, page: 0, size: 20 });
-  assert.deepEqual(toListParams({ brand: "7", hidden: "hidden", keyword: " 콜라보 ", page: 3, size: 50 }), { brandId: 7, hidden: true, keyword: "콜라보", page: 2, size: 50 });
-  assert.equal(toListParams({ brand: "abc", hidden: "visible", keyword: "", page: 1, size: 20 }).brandId, undefined);
-  assert.equal(toListParams({ brand: "1", hidden: "visible", keyword: "", page: 1, size: 20 }).hidden, false);
+  assert.deepEqual(toListParams({ brand: "all", hidden: "all", status: "all", keyword: "  ", page: 1, size: 20 }), { brandId: undefined, hidden: undefined, status: undefined, keyword: undefined, page: 0, size: 20 });
+  assert.deepEqual(toListParams({ brand: "7", hidden: "hidden", status: "ONGOING", keyword: " 콜라보 ", page: 3, size: 50 }), { brandId: 7, hidden: true, status: "ONGOING", keyword: "콜라보", page: 2, size: 50 });
+  assert.equal(toListParams({ brand: "abc", hidden: "visible", status: "all", keyword: "", page: 1, size: 20 }).brandId, undefined);
+  assert.equal(toListParams({ brand: "1", hidden: "visible", status: "all", keyword: "", page: 1, size: 20 }).hidden, false);
+});
+
+test("URL status values outside the server enum fall back to all", () => {
+  for (const value of ["ONGOING", "UPCOMING", "END"]) assert.equal(parseStatusFilter(value), value);
+  for (const value of [null, "", "ongoing", "all", "toString", "__proto__"]) assert.equal(parseStatusFilter(value), "all");
 });
 
 test("PUT body always carries every admin field so a hidden toggle keeps edited values", () => {
