@@ -34,8 +34,9 @@ export function BrandNewsGrid({ records, total, loading, filtered, paging, searc
             <div className={styles.newsFooter}><span>{formatPeriod(record.startDate, record.endDate)}</span><time dateTime={record.publishedOn ?? undefined}>{record.publishedOn ?? "게시일 미확인"}</time></div>
           </div>
         </a></li>;
-      })}</ul> : <div className={styles.empty}>{!loading && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={filtered ? "검색 결과가 없습니다." : "수집된 소식이 없습니다."} />}</div>}
-      {!!records.length && <Pagination className={styles.pagination} responsive {...serverPagination(paging, total, onPage)} />}
+      })}</ul> : <div className={styles.empty}>{!loading && <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description={total ? "이 페이지에 소식이 없습니다." : filtered ? "검색 결과가 없습니다." : "수집된 소식이 없습니다."} />}</div>}
+      {/* 페이지가 범위를 넘어 비어도 앞 페이지로 돌아갈 수 있게 전체 건수 기준으로 보인다. */}
+      {!!total && <Pagination className={styles.pagination} responsive {...serverPagination(paging, total, onPage)} />}
     </div>
   </Spin>;
 }
