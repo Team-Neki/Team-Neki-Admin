@@ -48,6 +48,7 @@ export function useDictionaryActions(onStale?: () => void) {
     removeKeyword: (id: number) => run(() => deleteKeyword(id), "키워드를 삭제했습니다."),
     saveSettings: (patch: Partial<PublicationSettings>) => run(() => updatePublication(patch), "발행 설정을 저장했습니다."),
     createVersion: (note: string) => run(() => createVersion(note.trim()), "버전을 만들었습니다."),
-    publish: (version: number, label: string) => run(() => publishVersion(version), `${label}했습니다.`),
+    // 요청만 접수되므로 결과는 몇 분 안에 이력에 남는다
+    publish: (version: number, label: string) => run(() => publishVersion(version), `${label}을 요청했습니다. 결과는 발행 이력에서 확인해 주세요.`),
   };
 }

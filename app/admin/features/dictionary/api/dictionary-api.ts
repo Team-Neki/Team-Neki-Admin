@@ -83,7 +83,7 @@ export const fetchVersions = (query: PageQuery, signal: AbortSignal) => adminApi
 
 export const createVersion = (note: string) => adminApi<VersionItem>(`${PUBLICATION}/versions`, { method: "POST", body: note ? { note } : {} });
 
-/** S3 업로드에 실패하면 503 이고 활성 버전은 그대로다. */
-export const publishVersion = (version: number) => adminApi<Publication>(`${PUBLICATION}/versions/${version}/publish`, { method: "POST" });
+/** Prefect 에 발행 실행을 요청만 한다(202). 업로드 결과는 발행 이력과 활성 버전으로 확인한다. Prefect 에 요청하지 못하면 503 D-24. */
+export const publishVersion = (version: number) => adminApi<{ runId: string }>(`${PUBLICATION}/versions/${version}/publish`, { method: "POST" });
 
 export const fetchHistory = (query: PageQuery, signal: AbortSignal) => adminApi<HistoryPage>(`${PUBLICATION}/history`, { query, signal });
