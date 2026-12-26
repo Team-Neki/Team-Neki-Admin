@@ -27,7 +27,7 @@ export function BrandNewsScreen() {
   return filters.detailId
     ? <DetailView key={filters.detailId} id={filters.detailId} onBack={navigation.back} onSaved={list.reload} />
     : <>
-      <AdminPageHeader title="브랜드 소식" action={<Button icon={<ReloadOutlined />} loading={list.loading} onClick={list.reload}>새로고침</Button>} />
+      <AdminPageHeader title="브랜드 소식" />
       <Card className={`content-card table-card ${styles.card}`}>
         <div className={styles.filters}>
           <Select className={styles.brand} aria-label="브랜드 필터" loading={!list.data} value={filters.brand} options={brandOptions} onChange={(value) => filters.update({ newsBrand: value === "all" ? "" : value, newsPage: "" })} />
