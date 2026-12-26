@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from "react";
-import { parseNewsCategory } from "./brand-news";
+import { PAGE_SIZE_OPTIONS } from "../../../shared/ui/server-pagination";
+import { parseHiddenFilter } from "./collaboration";
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("popstate", onChange);
@@ -8,20 +9,24 @@ const subscribe = (onChange: () => void) => {
 const read = () => window.location.search;
 const readServer = () => "";
 
+const positiveInteger = (value: string | null) => {
+  const parsed = Number(value);
+  return Number.isSafeInteger(parsed) && parsed > 0 ? parsed : undefined;
+};
+
+/** 필터·페이지·상세 id 를 URL 에 두어 새로고침과 뒤로 가기에서도 유지한다. */
 export function useBrandNewsFilters() {
   const search = useSyncExternalStore(subscribe, read, readServer);
   const params = new URLSearchParams(search);
-  const parsedPage = Number(params.get("newsPage"));
+  const size = positiveInteger(params.get("newsSize"));
   return {
     search,
-    query: params.get("newsQuery") ?? "",
-    detailId: params.get("newsId") ?? "",
+    keyword: params.get("newsQuery") ?? "",
+    detailId: positiveInteger(params.get("newsId")),
     brand: params.get("newsBrand") ?? "all",
-    category: parseNewsCategory(params.get("newsCategory")),
-    tab: params.get("newsTab") === "sources" ? "sources" : "posts",
-    page: Number.isSafeInteger(parsedPage) && parsedPage > 0 ? parsedPage : 1,
-    sort: params.get("newsSort") === "brand" ? "brand" : "published",
-    direction: params.get("newsDirection") === "ascend" ? "ascend" as const : "descend" as const,
+    hidden: parseHiddenFilter(params.get("newsHidden")),
+    page: positiveInteger(params.get("newsPage")) ?? 1,
+    size: size && PAGE_SIZE_OPTIONS.includes(size) ? size : PAGE_SIZE_OPTIONS[0],
     update(values: Record<string, string>, replace = false) {
       const url = new URL(window.location.href);
       for (const [key, value] of Object.entries(values)) {

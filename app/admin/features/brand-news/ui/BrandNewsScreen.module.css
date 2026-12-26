@@ -1,19 +1,15 @@
-.card :global(.ant-tabs-nav) { padding-inline: 20px; }
-.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 4px 20px 0; }
+.filters { display: flex; flex-wrap: wrap; gap: 12px; margin-bottom: 16px; padding: 20px 20px 0; }
 .brand { min-width: 168px; }
-.category { min-width: 136px; }
+.hidden { min-width: 120px; }
 .search { width: min(340px, 100%); }
-.sort { min-width: 168px; margin-inline-start: auto; }
 .summary { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-bottom: 16px; padding-inline: 20px; }
-.notice { margin-bottom: 16px; }
-.failures { display: grid; gap: 12px; padding: 8px; overflow-wrap: anywhere; }
-.failure { display: flex; flex-wrap: wrap; gap: 8px 16px; align-items: baseline; }
 .gridRegion { min-height: 360px; padding: 0 20px 20px; }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(220px, 100%), 1fr)); gap: 20px 16px; margin: 0; padding: 0; list-style: none; }
 .grid > li { min-width: 0; }
 .newsCard { display: flex; flex-direction: column; height: 100%; overflow: hidden; border: 1px solid var(--gray-75); border-radius: var(--radius-md); background: white; color: var(--gray-900); cursor: pointer; text-decoration: none; transition: border-color .15s ease; }
 .newsCard:hover { border-color: var(--primary-400); color: var(--gray-900); }
 .newsCard:active { background: var(--gray-25); }
+.newsCard[data-hidden] .cover { opacity: .45; }
 .newsCard:focus-visible, .thumbnail:focus-visible { outline: 3px solid var(--blue-600); outline-offset: 3px; }
 .cover { position: relative; aspect-ratio: 4 / 5; border-bottom: 1px solid var(--gray-75); }
 .image { position: relative; width: 100%; height: 100%; overflow: hidden; background: var(--gray-25); }
@@ -57,12 +53,17 @@
 .facts dd { margin: 0; overflow-wrap: anywhere; }
 .caption { margin-top: 24px; }
 .caption :global(.ant-typography) { font-size: 17px; }
+.factTag { margin-inline-start: 8px; }
+.editorCard { margin-top: 16px; }
+.editor { max-width: 720px; }
+.editor :global(.support-control) { margin-bottom: 20px; }
+.periodInputs { margin-top: 12px; }
 .caption p { margin: 12px 0 0; line-height: 1.9; white-space: pre-wrap; overflow-wrap: anywhere; }
 @media (prefers-reduced-motion: reduce) { .newsCard { transition: none; } }
 @media (max-width: 1180px) { .detailLayout { gap: 24px; } }
 @media (max-width: 680px) {
   .filters { flex-direction: column; }
-  .brand, .category, .search, .sort { width: 100%; margin-inline-start: 0; }
+  .brand, .hidden, .search { width: 100%; }
   .detailLayout { grid-template-columns: minmax(0, 1fr); }
   .detailCard :global(.ant-card-body) { padding: 16px; }
   .hero { height: clamp(240px, 50svh, 480px); }
