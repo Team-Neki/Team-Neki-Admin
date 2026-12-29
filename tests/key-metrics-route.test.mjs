@@ -94,3 +94,29 @@ test("syncs in the background, stores the snapshot, and blocks an immediate re-s
   assert.equal(again.status, 429);
   assert.ok((await again.json()).retryAfter > 0);
 });
+
+test("refreshes on its own schedule without anyone opening the page", async () => {
+  const directory = await mkdtemp(join(tmpdir(), "neki-key-metrics-schedule-"));
+  const scheduled = await startTestServer({
+    AMPLITUDE_API_KEY: "test-api-key",
+    AMPLITUDE_SECRET_KEY: "test-secret-key",
+    AMPLITUDE_API_BASE_URL: `http://127.0.0.1:${providerServer.address().port}`,
+    AMPLITUDE_TIME_ZONE: "Asia/Seoul",
+    AMPLITUDE_CACHE_DIR: directory,
+    KEY_METRICS_CHECK_MS: "200",
+  });
+  try {
+    const stored = async () => (await readdir(join(directory, "key-metrics")).catch(() => [])).filter((name) => name.endsWith(".json"));
+    for (let attempt = 0; attempt < 200 && !(await stored()).length; attempt += 1) {
+      await new Promise((resolve) => setTimeout(resolve, 100));
+    }
+    assert.equal((await stored()).length, 1);
+    // 예약으로 받은 값을 API 라우트가 그대로 본다. 쿨다운이 남아 있으면 메모리 상태를 함께 쓰는 것이다.
+    const payload = await (await fetch(`${scheduled.baseUrl}/api/amplitude/key-metrics`)).json();
+    assert.ok(payload.data);
+    assert.ok(payload.syncing || payload.cooldownRemaining > 0);
+  } finally {
+    await scheduled.stop();
+    await rm(directory, { recursive: true, force: true });
+  }
+});

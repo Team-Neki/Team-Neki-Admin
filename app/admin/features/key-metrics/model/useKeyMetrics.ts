@@ -35,6 +35,13 @@ export function useKeyMetrics() {
     return () => { alive.current = false; controller.abort(); };
   }, [load]);
 
+  // 켜 둔 채 날이 바뀐 화면으로 돌아오면 최신 값을 다시 읽는다
+  useEffect(() => {
+    const onVisible = () => { if (document.visibilityState === "visible") void load(); };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => document.removeEventListener("visibilitychange", onVisible);
+  }, [load]);
+
   const syncing = status?.syncing ?? false;
   useEffect(() => {
     if (!syncing) return;
